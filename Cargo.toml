@@ -1,35 +1,51 @@
 [package]
-name = "azmusic-provider-tidal"
-description = "The built-in Tidal provider: catalogue and library through Tidal's developer platform, songs through TIDAL Hi-Fi, saved through streamrip"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-repository.workspace = true
-authors.workspace = true
-publish.workspace = true
+name = "azmusic-tidal"
+description = "Tidal for azmusic, as an add-on source: a program azmusic starts and speaks to"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Azalea224/azmusic-tidal"
+authors = ["Azalea224 and azmusic contributors"]
+publish = false
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
 
 [dependencies]
-azmusic-model.workspace = true
-azmusic-provider.workspace = true
-async-trait.workspace = true
+# azmusic's own crates: the provider interface, and the link an add-on
+# speaks to azmusic over. From azmusic's repository, at the commit the
+# lock file names.
+azmusic-model = { git = "https://github.com/Azalea224/azmusic", branch = "main" }
+azmusic-provider = { git = "https://github.com/Azalea224/azmusic", branch = "main" }
+async-trait = "0.1"
 # Random bytes and SHA-256 for the sign-in's proof key, from the system's
 # OpenSSL, which reqwest links already.
-openssl.workspace = true
-reqwest.workspace = true
-# Ending streamrip together with whatever it started.
-rustix.workspace = true
-serde.workspace = true
-serde_json.workspace = true
-tokio = { workspace = true, features = ["io-util", "macros", "net", "process", "rt", "sync", "time"] }
-# Whether streamrip's configuration has a sign-in.
-toml.workspace = true
-tracing.workspace = true
-url.workspace = true
+openssl = "0.10"
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "http2"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", default-features = false, features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
+tracing = "0.1"
+url = "2"
+# Only what is being taken out still needs these two (TIDAL Hi-Fi and
+# streamrip): remove them with it.
+rustix = { version = "1", features = ["process"] }
+toml = "1"
 
 [dev-dependencies]
-azmusic-provider = { workspace = true, features = ["testkit"] }
-tokio = { workspace = true, features = ["macros", "rt"] }
-tracing-subscriber.workspace = true
+azmusic-provider = { git = "https://github.com/Azalea224/azmusic", branch = "main", features = ["testkit"] }
+tokio = { version = "1", default-features = false, features = ["macros", "rt"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = "debuginfo"

@@ -1,0 +1,9 @@
+version = 1
+
+# Rust source files carry their own SPDX headers. Everything else is
+# covered here.
+[[annotations]]
+path = ["**/*.md", "**/*.toml", "**/*.yml", "**/*.json", "**/*.xml", "**/*.sh", "**/PKGBUILD", "Cargo.lock", ".gitignore"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Azalea224 and azmusic contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"

@@ -80,6 +80,10 @@
 //! written in a query, how many relationships one request may include, and
 //! whether TIDAL Hi-Fi finds the button it presses on the page of today.
 
+#[allow(dead_code, reason = "used once the catalogue and the client are in")]
+mod ask;
+#[allow(dead_code, reason = "used once the sign-in is rewritten")]
+mod client;
 mod doc;
 mod hifi;
 mod http;
