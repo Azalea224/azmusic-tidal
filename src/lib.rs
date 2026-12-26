@@ -1,424 +1,197 @@
 // SPDX-FileCopyrightText: 2026 Azalea224 and azmusic contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tidal: its catalogue through its developer platform, its songs through
-//! its own web player.
+//! Tidal for azmusic, as one of Tidal's own applications.
 //!
-//! Tidal is a subscription streaming service. It publishes an API for
-//! other applications (`openapi.tidal.com/v2`, described at
-//! `developer.tidal.com`), and this provider speaks only that: search,
-//! album, artist and playlist pages, the user's collection, likes and
-//! playlist edits. The songs play in TIDAL Hi-Fi, a separate program.
-//! Decision record 12 says why.
+//! Tidal is a subscription streaming service. This crate is a music
+//! source for azmusic that is installed apart from it (an add-on source,
+//! azmusic's decision record 14): it signs in to Tidal, reads the
+//! catalogue and what is the user's in it, and hands azmusic's own engine
+//! the songs to play and to save.
 //!
-//! # The application id
+//! # Whose name it asks in, and what that risks
 //!
-//! Every request is made in the name of an application registered on
-//! Tidal's developer dashboard. This crate has none built in and takes
-//! none from anywhere else: the user registers one and names it in the
-//! settings ([`Provider::application`], [`TidalProvider::set_client_id`]),
-//! or whoever builds azmusic hands theirs to [`TidalProvider::new`].
-//! Without one the provider says so ([`Provider::requirements`], and the
-//! error of every call) and asks the network nothing. The application's
-//! secret is optional ([`TidalProvider::with_client_secret`]): with it the
-//! catalogue can be read while nobody is signed in, through the
-//! application's own token; without it everything needs a sign-in.
+//! Not its own. It signs in with the ids of two applications that are
+//! Tidal's (`client.rs`), as other clients that are not Tidal's carry
+//! them, and asks the interface those applications use
+//! (`api.tidal.com/v1`), which Tidal has published to nobody. Tidal gave
+//! this project neither the ids nor leave to use that interface. **Doing
+//! so is against Tidal's terms of use.** Tidal can stop taking the ids on
+//! any day, change the interface without a word, and close the account of
+//! whoever signs in this way. The user is told so before the source is
+//! switched on, and that is why this is no part of azmusic.
+//!
+//! # What it does not do
+//!
+//! It gets around no copy protection, and never will. A song Tidal hands
+//! out encrypted is refused as it stands ([`ProviderError::Unplayable`],
+//! by `media.rs`): nothing here holds a key, asks for one or decrypts
+//! anything. It plays and saves only what Tidal gives this sign-in in the
+//! clear, in full. A preview is refused as well.
 //!
 //! # Signing in
 //!
-//! By a page in the user's web browser ([`SignInMethod::Link`]): the
-//! authorization code flow with a proof key, the only one the platform
-//! documents for a user. [`Provider::sign_in_link`] starts listening on
-//! `127.0.0.1` for the browser coming back and gives the page to open;
-//! signing in with [`Credentials::Link`] waits for it, checks the `state`
-//! it carries, and exchanges the code for an access token and a refresh
-//! token. Both are kept through the [`SecretStore`] and nowhere else. The
-//! access token is renewed shortly before it runs out and when Tidal
-//! answers 401; a refresh Tidal refuses is [`ProviderError::AuthExpired`].
+//! Two ways, offered in this order:
 //!
-//! # Playing
+//! - **By an address copied back** ([`SignInMethod::PastedLink`]): a page
+//!   of Tidal's to sign in on, which ends at an address of Tidal's own
+//!   application that the user copies out of the browser and pastes
+//!   ([`Credentials::Address`]). Said to be given every quality the
+//!   subscription has.
+//! - **By a short code** ([`SignInMethod::Link`]): a page and a code to
+//!   type there, then [`Credentials::Link`], which waits. Said to be
+//!   given AAC at most.
 //!
-//! An application like this one is given previews of up to thirty seconds,
-//! and Tidal's Developer Terms (version 3.0) allow playback only "through
-//! TIDAL's SDKs, namely an official, unmodified version of the TIDAL
-//! Player module", which exists for the web, Android and iOS. So the
-//! songs are left to that player, in a program the user installs: with
-//! [`TidalProvider::with_player`], [`Provider::playback`] gives a session
-//! that tells TIDAL Hi-Fi what to play (`hifi.rs`). Nothing here touches
-//! the audio.
+//! The first begins with [`Provider::sign_in_page`], the second with
+//! [`Provider::sign_in_link`]. Beginning either gives up the other.
 //!
-//! The API does describe a way to ask for a track's stream
-//! (`/trackManifests/{id}`, scope `playback`), open to an application of
-//! any tier, whose answer says whether it is the whole track or a preview
-//! and whether it is copy-protected. [`TidalProvider::with_playback`] is
-//! for an application Tidal has allowed more, and azmusic does not use it:
-//! it asks there, and plays only an answer that is the whole track with no
-//! copy protection. A preview, a protected stream and a refusal are all
-//! [`ProviderError::Unplayable`], which is also the answer of a provider
-//! that was given neither way to play. Nothing here gets around copy
-//! protection, and nothing ever will.
+//! What is kept of a sign-in is one secret in the [`SecretStore`] the
+//! provider is given: the tokens, when they run out, Tidal's number for
+//! the user, their country and which of the two ways it was. The access
+//! token is renewed shortly before it runs out and once when Tidal
+//! answers 401; a renewal Tidal refuses is
+//! [`ProviderError::AuthExpired`]. Signed out, nothing at all is asked.
 //!
-//! # Saving
+//! # None of it has met Tidal
 //!
-//! A song is saved as a file by streamrip, another program the user
-//! installs, with a Tidal sign-in of its own ([`Provider::save`],
-//! `streamrip.rs`). It is told a track's number, a folder and a quality,
-//! and nothing about the account or the application. It does not need
-//! TIDAL Hi-Fi, and is no requirement: saving is offered only while
-//! streamrip is installed ([`Capability::Saving`] comes and goes with
-//! it), and someone who only listens is told nothing about it.
-//!
-//! # What has never met the real thing
-//!
-//! All of it. This was written from Tidal's published documentation and
-//! API description (the version of 22 December 2026) and from the source
-//! of TIDAL Hi-Fi (9.1.0) and streamrip (2.2.0), without an account, an application id or a
-//! single request to Tidal. Every answer the tests read comes from
-//! stand-ins on `127.0.0.1` that were written from the same sources, with
-//! made-up music and people. Expect the first run against Tidal to find
-//! things the description does not say: above all how lists of values are
-//! written in a query, how many relationships one request may include, and
-//! whether TIDAL Hi-Fi finds the button it presses on the page of today.
+//! This project has no Tidal account. Every address, parameter and answer
+//! here was read out of another client's source (SONE,
+//! `github.com/lullabyX/sone`, for the facts alone: none of its code is
+//! here), and every answer the tests read comes from a stand-in on
+//! `127.0.0.1` written from the same reading, with made-up music and
+//! people. Not one request has been made to Tidal. Expect the first real
+//! sign-in to find what the reading did not: above all whether Tidal
+//! hands a `state` back, what its refusals look like, and whether the two
+//! sign-ins are really given what they are said to be given.
 
-#[allow(dead_code, reason = "used once the catalogue and the client are in")]
+mod api;
+#[allow(dead_code, reason = "all of it is used once the catalogue is written")]
 mod ask;
 #[allow(dead_code, reason = "a stub until the catalogue is written")]
 mod catalogue;
-#[allow(dead_code, reason = "used once the sign-in is rewritten")]
 mod client;
-mod doc;
-mod hifi;
 mod http;
 #[allow(dead_code, reason = "a stub until the media code is written")]
 mod media;
-mod oauth;
-mod pages;
-mod streamrip;
+mod signin;
 mod tokens;
 
-#[cfg(test)]
-mod tests;
-
-use std::sync::{Arc, Mutex, RwLock};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
 use azmusic_model::{
-    Album, AlbumId, Artist, ArtistId, Item, LikeStatus, Page, Playlist, PlaylistId, ProviderId,
-    SearchQuery, SearchResults, Track, TrackId,
+    Album, AlbumId, Artist, ArtistId, Item, LikeStatus, Lyrics, Page, Playlist, PlaylistId,
+    ProviderId, SearchQuery, SearchResults, Track, TrackId,
 };
 use azmusic_provider::{
-    Account, Application, AuthState, Capabilities, Capability, Credentials, LibrarySection,
-    LinkSignIn, LinkTarget, NewPlaylist, Playback, Provider, ProviderError, Requirement,
-    RequirementState, ResolveOptions, Result, SaveTarget, SavedFile, SecretStore, SignInMethod,
+    Account, AudioQuality, AuthState, Capabilities, Capability, Credentials, LibrarySection,
+    LinkSignIn, LinkTarget, NewPlaylist, Playback, Provider, ProviderError, ResolveOptions, Result,
+    SaveTarget, SavedFile, SecretStore, SignInMethod,
 };
-use serde_json::Value;
-use tokio::sync::{MutexGuard, watch};
+use tokio::sync::watch;
+use tokio::time::Instant;
 
-use hifi::Hifi;
-pub use hifi::{PLAYER_ADDRESS, PlayerPlaces};
-pub use oauth::Redirect;
-use oauth::{Pending, Redirected};
-use streamrip::Streamrip;
-use tokens::{Denied, Kept};
+use api::Api;
+pub use api::Places;
+use ask::Ask;
+use media::{Codec, Limits, Media};
+use signin::{ByAddress, ByCode, Way};
+use tokens::{Denied, Granted};
 
 /// The provider's id, which prefixes every id it produces and names its
 /// sign-in in the secret store.
 pub const PROVIDER_ID: &str = "tidal";
 
-/// What every call says when azmusic was built without an application id.
-const NO_APPLICATION: &str = "this azmusic has no Tidal application id, so it cannot use Tidal: \
-     the settings, under Music sources, say how to get one";
+/// How much longer Tidal is left alone between two questions about a
+/// sign-in by code each time it says they come too fast.
+const SLOWER: Duration = Duration::from_secs(5);
+/// What saving one song may take.
+const SAVE_LIMITS: Limits = Limits {
+    time: Duration::from_secs(10 * 60),
+    size: 1024 * 1024 * 1024,
+};
+/// The cover that is saved with a song: the smallest that is at least
+/// this wide, and the most it may weigh.
+const COVER_SIDE: u32 = 640;
+const MOST_COVER: usize = 8 * 1024 * 1024;
 
-/// Where an application is registered with Tidal.
-const DASHBOARD: &str = "https://developer.tidal.com/dashboard";
+const NOTHING_BEGUN: &str = "there is no Tidal sign-in to finish: begin one first";
+const GIVEN_UP: &str = "this Tidal sign-in was given up before it was finished";
+const RAN_OUT: &str = "the Tidal sign-in was not finished in time: begin it again";
+const ENDS_AT_AN_ADDRESS: &str = "the Tidal sign-in that was begun ends at an address to copy \
+     back, not at a code";
+const ENDS_AT_A_CODE: &str = "the Tidal sign-in that was begun is the one by a code: type the \
+     code on Tidal's page, or begin the other sign-in";
+const ONLY_ON_ITS_PAGE: &str = "Tidal is signed in to on a page of its own: open the sign-in page";
+const PREVIEW: &str = "Tidal gives this sign-in only a preview of this song, not the whole of it";
+const NOT_A_TRACK: &str = "that is no song of Tidal's";
+const LESS_BY_CODE: &str = "It was asked for without loss, and Tidal sent lossy audio. Tidal is \
+     said to give the sign-in by a short code nothing better: sign out of Tidal and sign in the \
+     other way, by the address copied back, to be given songs without loss.";
+const LESS: &str = "It was asked for without loss, and Tidal sent lossy audio: it gives nothing \
+     better for this song, or to this sign-in.";
 
-/// What a sign-in asks the user to allow. `playback` is added only for
-/// an application that asks for streams ([`TidalProvider::with_playback`]):
-/// Tidal asks that an application request no more than it needs.
-const SCOPES: [&str; 6] = [
-    "user.read",
-    "collection.read",
-    "collection.write",
-    "playlists.read",
-    "playlists.write",
-    "search.read",
-];
-
-/// How long the user has to finish signing in in their browser.
-const SIGN_IN_TIME: Duration = Duration::from_secs(5 * 60);
-
-/// The most one answer from the API may weigh.
-const MOST_ANSWER: usize = 8 * 1024 * 1024;
-
-/// Where Tidal is. The defaults are Tidal's own; a test points them at a
-/// stand-in.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Endpoints {
-    /// The API, without a slash at the end.
-    pub api: String,
-    /// The page a user signs in on.
-    pub authorize: String,
-    /// Where a code or a refresh token is exchanged for an access token.
-    pub token: String,
+fn other(words: &str) -> ProviderError {
+    ProviderError::Other(words.to_owned())
 }
 
-impl Default for Endpoints {
-    fn default() -> Self {
-        Self {
-            api: "https://openapi.tidal.com/v2".to_owned(),
-            authorize: "https://login.tidal.com/authorize".to_owned(),
-            token: "https://auth.tidal.com/v1/oauth2/token".to_owned(),
+/// A sign-in that has begun and is not finished.
+#[derive(Debug)]
+enum Pending {
+    ByAddress(ByAddress),
+    ByCode(ByCode),
+}
+
+impl Pending {
+    fn way(&self) -> Way {
+        match self {
+            Self::ByAddress(_) => Way::Address,
+            Self::ByCode(_) => Way::Code,
         }
     }
-}
-
-/// Who is signed in, as far as this run knows.
-#[derive(Debug)]
-enum Signed {
-    /// The secret store has not been looked in yet.
-    Unread,
-    /// Nobody.
-    Out,
-    /// Someone, with their tokens.
-    In(Kept),
-    /// Someone was, and Tidal no longer takes their tokens.
-    Expired,
-}
-
-/// How tracks are played, if at all.
-#[derive(Debug, Clone)]
-enum Plays {
-    /// Not at all, and it says so.
-    Nothing,
-    /// By TIDAL Hi-Fi, which is told what to play.
-    InHifi(Hifi),
-    /// By azmusic's own engine, from the streams Tidal gives this
-    /// application.
-    Streams,
-}
-
-/// Whose token a request is made with.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Who {
-    /// The signed-in user's, and failing that the application's own:
-    /// for the catalogue, which is the same for everyone.
-    Anyone,
-    /// The signed-in user's only: for what is theirs.
-    Account,
-}
-
-/// A token to make one request with.
-struct Token {
-    value: String,
-    /// Whether it is a user's, not the application's own.
-    of_user: bool,
-    /// The country to ask the catalogue as.
-    country: Option<String>,
-}
-
-/// What Tidal said when it refused a request.
-#[derive(Debug)]
-pub(crate) struct Said {
-    pub(crate) status: u16,
-    /// Its code for why, such as `GEO_RESTRICTED`.
-    pub(crate) code: Option<String>,
-    /// Its sentence for why.
-    detail: Option<String>,
 }
 
 /// Tidal.
 pub struct TidalProvider {
     id: ProviderId,
-    /// The id of the application azmusic came with, if it came with one.
-    built_in: Option<String>,
-    /// The id of the application requests are made in the name of. Only
-    /// changed with the lock on `signed` held, so that a sign-in and the
-    /// application it was given to are read together.
-    client_id: RwLock<Option<String>>,
-    client_secret: Option<String>,
-    redirect: Redirect,
-    plays: Plays,
-    saves: Streamrip,
-    country: Option<String>,
-    endpoints: Endpoints,
-    sign_in_time: Duration,
-    secrets: Arc<dyn SecretStore>,
-    http: Option<reqwest::Client>,
-    signed: tokio::sync::Mutex<Signed>,
-    /// The application's own token and when it runs out. Never kept
-    /// between runs: it costs one request to get another.
-    own_token: tokio::sync::Mutex<Option<(String, u64)>>,
-    /// The sign-in that has begun and that nobody is waiting on yet.
+    api: Api,
+    /// The sign-in that has begun. The count of sign-ins begun
+    /// (`begun`) is only changed with this lock held.
     pending: Mutex<Option<Pending>>,
     /// Counts the sign-ins begun, so that one being waited on hears of
     /// the next.
     begun: watch::Sender<u64>,
+    /// How often Tidal is asked about a sign-in by code, in place of
+    /// what Tidal says: a test's pace.
+    pace: Option<Duration>,
 }
 
 impl std::fmt::Debug for TidalProvider {
-    /// Never prints the application's secret or a token.
+    /// Where Tidal is, and nothing of who is signed in.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("TidalProvider")
-            .field("has_client_id", &self.client_id().is_ok())
-            .field("has_client_secret", &self.client_secret.is_some())
-            .field("redirect", &self.redirect)
-            .field("plays", &self.plays)
-            .field("endpoints", &self.endpoints)
+            .field("api", &self.api)
             .finish_non_exhaustive()
     }
 }
 
-/// Text from a setting, or nothing when it is blank.
-fn given(text: Option<String>) -> Option<String> {
-    text.map(|text| text.trim().to_owned())
-        .filter(|text| !text.is_empty())
-}
-
 impl TidalProvider {
-    /// A provider for the application `client_id` names, the one azmusic
-    /// comes with, which keeps its sign-in in `secrets`. With `None` it
-    /// can do nothing, and says so, until it is given the id of another
-    /// ([`Self::set_client_id`]).
-    pub fn new(client_id: Option<String>, secrets: Arc<dyn SecretStore>) -> Self {
-        let built_in = given(client_id);
+    /// Tidal, with its sign-in kept in `secrets`.
+    pub fn new(secrets: Arc<dyn SecretStore>) -> Self {
+        Self::at(secrets, Places::default())
+    }
+
+    /// The same with Tidal somewhere else: for a test's stand-in.
+    pub fn at(secrets: Arc<dyn SecretStore>, places: Places) -> Self {
         Self {
-            id: ProviderId::new(PROVIDER_ID).expect("static id is valid"),
-            client_id: RwLock::new(built_in.clone()),
-            built_in,
-            client_secret: None,
-            redirect: Redirect::default(),
-            plays: Plays::Nothing,
-            saves: Streamrip::of_this_desktop(),
-            country: None,
-            endpoints: Endpoints::default(),
-            sign_in_time: SIGN_IN_TIME,
-            secrets,
-            http: http::client(),
-            signed: tokio::sync::Mutex::new(Signed::Unread),
-            own_token: tokio::sync::Mutex::new(None),
+            id: ProviderId::new(PROVIDER_ID).expect("a static id is valid"),
+            api: Api::new(secrets, places),
             pending: Mutex::new(None),
             begun: watch::Sender::new(0),
+            pace: None,
         }
-    }
-
-    /// The application's secret, with which the catalogue can be read
-    /// while nobody is signed in. It is the builder's own, from Tidal's
-    /// dashboard, like the id.
-    #[must_use]
-    pub fn with_client_secret(mut self, secret: Option<String>) -> Self {
-        self.client_secret = given(secret);
-        self
-    }
-
-    /// The address Tidal sends the browser back to, as it is registered
-    /// for the application.
-    #[must_use]
-    pub fn with_redirect(mut self, redirect: Redirect) -> Self {
-        self.redirect = redirect;
-        self
-    }
-
-    /// Has tracks played by TIDAL Hi-Fi, which answers at `address`:
-    /// [`PLAYER_ADDRESS`] unless the user gave it another. When it does
-    /// not it is started, if it is in one of `places`. See the crate's own
-    /// words on playing.
-    #[must_use]
-    pub fn with_player(mut self, address: &str, places: PlayerPlaces) -> Self {
-        self.plays = Plays::InHifi(Hifi::new(address, places));
-        self
-    }
-
-    /// Lets the provider ask Tidal for streams, for azmusic's own engine
-    /// to play. Off by default, and in place of [`Self::with_player`]: see
-    /// the crate's own words on playing. Only for an application Tidal has
-    /// allowed to play outside its own player.
-    #[must_use]
-    pub fn with_playback(mut self, allowed: bool) -> Self {
-        self.plays = if allowed {
-            Plays::Streams
-        } else {
-            Plays::Nothing
-        };
-        self
-    }
-
-    /// The country to ask the catalogue as while nobody is signed in, as
-    /// two letters (`NO`, `US`). A signed-in account's own country is
-    /// used in its place.
-    #[must_use]
-    pub fn with_country(mut self, country: Option<String>) -> Self {
-        self.country = given(country)
-            .map(|country| country.to_ascii_uppercase())
-            .filter(|country| {
-                country.len() == 2 && country.bytes().all(|b| b.is_ascii_uppercase())
-            });
-        self
-    }
-
-    /// Other addresses than Tidal's own, for a test.
-    #[must_use]
-    pub fn with_endpoints(mut self, endpoints: Endpoints) -> Self {
-        self.endpoints = endpoints;
-        self
-    }
-
-    /// How long a sign-in waits for the browser.
-    #[must_use]
-    pub fn with_sign_in_time(mut self, time: Duration) -> Self {
-        self.sign_in_time = time;
-        self
-    }
-
-    /// What a sign-in asks the user to allow.
-    fn scopes(&self) -> Vec<&'static str> {
-        let streams = matches!(self.plays, Plays::Streams).then_some("playback");
-        SCOPES.into_iter().chain(streams).collect()
-    }
-
-    /// Makes requests in the name of the application the user registered,
-    /// or with `None` (or a blank) of the one azmusic came with. Says
-    /// whether that is another one than before.
-    ///
-    /// Tidal gives a sign-in to one application, and no other can use
-    /// it. So the sign-in of the application before is left where it is
-    /// kept, in case the user goes back to it, and nobody is signed in
-    /// until the new application has one of its own.
-    pub async fn set_client_id(&self, id: Option<String>) -> bool {
-        let wanted = given(id).or_else(|| self.built_in.clone());
-        let mut signed = self.signed.lock().await;
-        {
-            let mut current = self
-                .client_id
-                .write()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            if *current == wanted {
-                return false;
-            }
-            *current = wanted;
-        }
-        // A sign-in begun in the name of the one before cannot be
-        // finished in the name of this one.
-        *self.pending() = None;
-        self.begun.send_modify(|count| *count += 1);
-        *signed = Signed::Unread;
-        drop(signed);
-        *self.own_token.lock().await = None;
-        true
-    }
-
-    fn client_id(&self) -> Result<String> {
-        self.client_id
-            .read()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .clone()
-            .ok_or_else(|| ProviderError::Other(NO_APPLICATION.to_owned()))
-    }
-
-    fn http(&self) -> Result<&reqwest::Client> {
-        self.http.as_ref().ok_or_else(|| {
-            ProviderError::Network("this computer's TLS could not be set up".to_owned())
-        })
     }
 
     fn pending(&self) -> std::sync::MutexGuard<'_, Option<Pending>> {
@@ -427,436 +200,279 @@ impl TidalProvider {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    /// Whether an id is one of this provider's and fit for an address.
-    fn is_mine(&self, provider: &ProviderId, raw: &str) -> bool {
-        provider == &self.id && doc::is_id(raw)
+    /// Gives up whatever sign-in was begun, and says which round the
+    /// next one is.
+    fn give_up(&self) -> u64 {
+        let mut pending = self.pending();
+        *pending = None;
+        self.begun.send_modify(|begun| *begun += 1);
+        *self.begun.borrow()
     }
 
-    /// Who is signed in, looking in the secret store the first time. With
-    /// no application id nothing is looked for: a kept sign-in could not
-    /// be renewed. Nor could one that was given to another application,
-    /// which counts as none.
-    async fn signed(&self) -> MutexGuard<'_, Signed> {
-        let mut signed = self.signed.lock().await;
-        if matches!(*signed, Signed::Unread) {
-            *signed = Signed::Out;
-            if let Ok(client_id) = self.client_id() {
-                match self.secrets.load(PROVIDER_ID).await {
-                    Ok(Some(kept)) => match serde_json::from_str::<Kept>(&kept) {
-                        Ok(kept) if kept.client_id == client_id => *signed = Signed::In(kept),
-                        Ok(_) => tracing::info!(
-                            "the kept Tidal sign-in is another application's, and is not used"
-                        ),
-                        Err(_) => tracing::warn!("the kept Tidal sign-in could not be read"),
-                    },
-                    Ok(None) => {}
-                    Err(error) => tracing::warn!(%error, "could not look for a kept Tidal sign-in"),
-                }
-            }
+    /// Makes a sign-in the one that is waited for, unless another was
+    /// begun while this one was being prepared.
+    fn wait_for(&self, begun: Pending, round: u64) -> Result<()> {
+        let mut pending = self.pending();
+        if *self.begun.borrow() != round {
+            return Err(other(GIVEN_UP));
         }
-        signed
-    }
-
-    /// Writes the sign-in to the secret store.
-    async fn keep(&self, kept: &Kept) {
-        let Ok(text) = serde_json::to_string(kept) else {
-            return;
-        };
-        if let Err(error) = self.secrets.save(PROVIDER_ID, &text).await {
-            // Signed in all the same, until azmusic closes.
-            tracing::warn!(%error, "the Tidal sign-in could not be kept for next time");
-        }
-    }
-
-    /// Exchanges the refresh token for a new access token. The lock on
-    /// who is signed in is held meanwhile, so two requests that find the
-    /// token stale renew it once.
-    async fn refresh(&self, signed: &mut Signed) -> Result<()> {
-        let Signed::In(kept) = signed else {
-            return Err(ProviderError::AuthRequired);
-        };
-        let Some(refresh_token) = kept.refresh_token.clone() else {
-            *signed = Signed::Expired;
-            return Err(ProviderError::AuthExpired);
-        };
-        // The documentation's example sends the two first fields alone.
-        // The client id is added because OAuth lets a server ask it of an
-        // application with no secret, and an extra field does no harm.
-        let client_id = self.client_id()?;
-        let form = [
-            ("grant_type", "refresh_token"),
-            ("refresh_token", refresh_token.as_str()),
-            ("client_id", client_id.as_str()),
-        ];
-        match tokens::ask(self.http()?, &self.endpoints.token, &form, None).await {
-            Ok(granted) => {
-                kept.renew(granted);
-                let kept = kept.clone();
-                self.keep(&kept).await;
-                Ok(())
-            }
-            Err(Denied::Refused(why)) => {
-                tracing::debug!(why, "Tidal refused to renew the sign-in");
-                *signed = Signed::Expired;
-                Err(ProviderError::AuthExpired)
-            }
-            Err(Denied::Failed(error)) => Err(error),
-        }
-    }
-
-    /// The application's own token, asked for when there is none or it
-    /// is about to run out.
-    async fn own_token(&self) -> Result<String> {
-        let Some(secret) = self.client_secret.as_deref() else {
-            return Err(ProviderError::AuthRequired);
-        };
-        let mut own = self.own_token.lock().await;
-        if let Some((token, expires_at)) = &*own
-            && *expires_at > tokens::now().saturating_add(60)
-        {
-            return Ok(token.clone());
-        }
-        let form = [("grant_type", "client_credentials")];
-        let client_id = self.client_id()?;
-        let basic = Some((client_id.as_str(), secret));
-        match tokens::ask(self.http()?, &self.endpoints.token, &form, basic).await {
-            Ok(granted) => {
-                *own = Some((
-                    granted.access_token.clone(),
-                    tokens::expiry(granted.expires_in),
-                ));
-                Ok(granted.access_token)
-            }
-            Err(Denied::Refused(why)) => Err(ProviderError::Other(format!(
-                "Tidal did not accept this azmusic's application id and secret ({why})"
-            ))),
-            Err(Denied::Failed(error)) => Err(error),
-        }
-    }
-
-    /// The token to make a request with.
-    async fn token(&self, who: Who) -> Result<Token> {
-        self.client_id()?;
-        {
-            let mut signed = self.signed().await;
-            if matches!(&*signed, Signed::In(kept) if kept.is_stale()) {
-                self.refresh(&mut signed).await?;
-            }
-            match &*signed {
-                Signed::In(kept) => {
-                    return Ok(Token {
-                        value: kept.access_token.clone(),
-                        of_user: true,
-                        country: kept.country.clone(),
-                    });
-                }
-                Signed::Expired => return Err(ProviderError::AuthExpired),
-                Signed::Out | Signed::Unread => {}
-            }
-        }
-        if who == Who::Account {
-            return Err(ProviderError::AuthRequired);
-        }
-        Ok(Token {
-            value: self.own_token().await?,
-            of_user: false,
-            country: self.country.clone(),
-        })
-    }
-
-    /// After Tidal answered 401 to `token`: gets another, unless someone
-    /// else already has.
-    async fn renew_after_refusal(&self, token: &Token) -> Result<()> {
-        if token.of_user {
-            let mut signed = self.signed().await;
-            if matches!(&*signed, Signed::In(kept) if kept.access_token == token.value) {
-                self.refresh(&mut signed).await?;
-            }
-        } else {
-            let mut own = self.own_token.lock().await;
-            if matches!(&*own, Some((value, _)) if *value == token.value) {
-                *own = None;
-            }
-        }
+        tracing::debug!(way = ?begun.way(), "a Tidal sign-in has begun");
+        *pending = Some(begun);
         Ok(())
     }
 
-    /// One request with `token`, and what came back: the status and the
-    /// body. `path` is made of fixed words and checked ids only.
-    async fn once(
-        &self,
-        token: &Token,
-        method: &reqwest::Method,
-        path: &str,
-        query: &[(&str, &str)],
-        with_country: bool,
-        body: Option<&Value>,
-    ) -> Result<(u16, Vec<u8>)> {
-        let api = self.endpoints.api.trim_end_matches('/');
-        let mut url = url::Url::parse(&format!("{api}{path}")).map_err(|_| {
-            ProviderError::Other("the address of Tidal's API is not one".to_owned())
-        })?;
-        let mut query = query.to_vec();
-        if let Some(country) = token.country.as_deref().filter(|_| with_country) {
-            query.push(("countryCode", country));
+    /// Takes the tokens of a sign-in that Tidal has just finished, unless
+    /// another was begun meanwhile.
+    async fn finish(&self, granted: Granted, way: Way, round: u64) -> Result<Account> {
+        let kept = self.api.whose(granted, way).await?;
+        {
+            let mut pending = self.pending();
+            if *self.begun.borrow() != round {
+                return Err(other(GIVEN_UP));
+            }
+            *pending = None;
         }
-        if !query.is_empty() {
-            url.query_pairs_mut().extend_pairs(query);
-        }
-        let mut request = self
-            .http()?
-            .request(method.clone(), url)
-            .bearer_auth(&token.value)
-            .header(reqwest::header::ACCEPT, "application/vnd.api+json");
-        if let Some(body) = body {
-            request = request
-                .header(reqwest::header::CONTENT_TYPE, "application/vnd.api+json")
-                .body(body.to_string());
-        }
-        let response = request
-            .send()
-            .await
-            .map_err(|error| http::unreachable(&error))?;
-        let status = response.status().as_u16();
-        Ok((status, http::read(response, MOST_ANSWER).await?))
+        let account = self.api.adopt(kept).await;
+        tracing::info!(?way, "signed in to Tidal");
+        Ok(account)
     }
 
-    /// Asks the API, renewing the token once if Tidal no longer takes
-    /// it. `Ok(Err(..))` is Tidal saying no in a way the caller may want
-    /// to put into its own words.
-    pub(crate) async fn ask(
-        &self,
-        who: Who,
-        method: reqwest::Method,
-        path: &str,
-        query: &[(&str, &str)],
-        body: Option<&Value>,
-    ) -> Result<Result<Value, Said>> {
-        // The catalogue is asked as a country; what is the user's own
-        // is not.
-        let with_country = who == Who::Anyone;
-        let mut token = self.token(who).await?;
-        let mut answer = self
-            .once(&token, &method, path, query, with_country, body)
-            .await?;
-        if answer.0 == 401 {
-            self.renew_after_refusal(&token).await?;
-            token = self.token(who).await?;
-            answer = self
-                .once(&token, &method, path, query, with_country, body)
-                .await?;
-        }
-        let (status, body) = answer;
-        match status {
-            200..=299 => {
-                if body.iter().all(u8::is_ascii_whitespace) {
-                    return Ok(Ok(Value::Null));
+    /// Finishes the sign-in by address with what the user pasted. A paste
+    /// that will not do leaves the sign-in as it was, to be pasted again.
+    async fn finish_by_address(&self, pasted: &str) -> Result<Account> {
+        let (form, round) = {
+            let pending = self.pending();
+            let form = match &*pending {
+                Some(Pending::ByAddress(begun)) if begun.deadline > Instant::now() => {
+                    begun.exchange(&begun.code_in(pasted)?)
                 }
-                serde_json::from_slice(&body).map(Ok).map_err(|_| {
-                    ProviderError::Incompatible("Tidal's answer could not be read".to_owned())
-                })
-            }
-            401 if token.of_user => {
-                // A token Tidal gave a moment ago and will not take.
-                *self.signed().await = Signed::Expired;
-                Err(ProviderError::AuthExpired)
-            }
-            401 => Err(ProviderError::Other(
-                "Tidal does not take this azmusic's application id".to_owned(),
-            )),
-            429 => Err(ProviderError::RateLimited),
-            500..=599 => Err(ProviderError::Network(format!(
-                "Tidal answered with status {status}"
-            ))),
-            _ => Ok(Err(said(status, &body, &token.value))),
-        }
-    }
-
-    /// [`Self::ask`], with a refusal put into general words.
-    pub(crate) async fn send(
-        &self,
-        who: Who,
-        method: reqwest::Method,
-        path: &str,
-        query: &[(&str, &str)],
-        body: Option<&Value>,
-    ) -> Result<Value> {
-        self.ask(who, method, path, query, body)
-            .await?
-            .map_err(|said| said.into_error())
-    }
-
-    /// [`Self::send`] for reading.
-    pub(crate) async fn get(&self, who: Who, path: &str, query: &[(&str, &str)]) -> Result<Value> {
-        self.send(who, reqwest::Method::GET, path, query, None)
-            .await
-    }
-
-    /// Finishes the sign-in that [`Provider::sign_in_link`] began.
-    async fn finish_sign_in(&self) -> Result<Account> {
-        let client_id = self.client_id()?;
-        let mut newer = self.begun.subscribe();
-        let Some(mut pending) = self.pending().take() else {
-            return Err(ProviderError::Other(
-                "there is no Tidal sign-in to finish: begin one first".to_owned(),
-            ));
+                Some(Pending::ByAddress(_)) => return Err(other(RAN_OUT)),
+                Some(Pending::ByCode(_)) => return Err(other(ENDS_AT_A_CODE)),
+                None => return Err(other(NOTHING_BEGUN)),
+            };
+            (form, *self.begun.borrow())
         };
-        let redirected = tokio::select! {
-            redirected = &mut pending.redirected => redirected.ok(),
-            _ = newer.changed() => {
-                return Err(ProviderError::Other(
-                    "this Tidal sign-in was given up before it was finished".to_owned(),
-                ));
-            }
-            () = tokio::time::sleep_until(pending.deadline) => {
-                return Err(ProviderError::Other(
-                    "the Tidal sign-in was not finished in time: begin it again".to_owned(),
-                ));
-            }
-        };
-        let code = match redirected {
-            Some(Redirected::Code(code)) => code,
-            Some(Redirected::Refused(why)) => {
-                return Err(ProviderError::Other(format!(
-                    "Tidal did not sign you in ({why})"
-                )));
-            }
-            None => {
-                return Err(ProviderError::Other(
-                    "the Tidal sign-in stopped listening before the browser came back".to_owned(),
-                ));
-            }
-        };
-        let form = [
-            ("grant_type", "authorization_code"),
-            ("client_id", client_id.as_str()),
-            ("code", code.as_str()),
-            ("redirect_uri", pending.redirect_uri.as_str()),
-            ("code_verifier", pending.verifier.as_str()),
-        ];
-        let granted = match tokens::ask(self.http()?, &self.endpoints.token, &form, None).await {
+        let form: Vec<(&str, &str)> = form
+            .iter()
+            .map(|(name, value)| (*name, value.as_str()))
+            .collect();
+        let granted = match tokens::ask(self.api.http()?, &self.api.token_url(), &form).await {
             Ok(granted) => granted,
             Err(Denied::Refused(why)) => {
                 return Err(ProviderError::Other(format!(
-                    "Tidal did not accept the sign-in ({why})"
+                    "Tidal did not accept the sign-in ({why}). Open the sign-in page again and \
+                     paste the address that one ends at."
                 )));
             }
             Err(Denied::Failed(error)) => return Err(error),
         };
-        drop(pending);
+        self.finish(granted, Way::Address, round).await
+    }
 
-        // Who that is, asked with the new token before anything is kept.
-        let token = Token {
-            value: granted.access_token.clone(),
-            of_user: true,
-            country: None,
+    /// Finishes the sign-in by code: asks Tidal every few seconds whether
+    /// the code has been typed, until it has, Tidal gives up on it, or
+    /// another sign-in is begun.
+    async fn finish_by_code(&self) -> Result<Account> {
+        let (begun, mut newer) = {
+            let mut pending = self.pending();
+            match pending.take() {
+                Some(Pending::ByCode(begun)) => (begun, self.begun.subscribe()),
+                waits @ Some(Pending::ByAddress(_)) => {
+                    *pending = waits;
+                    return Err(other(ENDS_AT_AN_ADDRESS));
+                }
+                None => return Err(other(NOTHING_BEGUN)),
+            }
         };
-        let (status, body) = self
-            .once(&token, &reqwest::Method::GET, "/users/me", &[], false, None)
+        let round = *newer.borrow_and_update();
+        let http = self.api.http()?;
+        let token_url = self.api.token_url();
+        let mut every = self.pace.unwrap_or(begun.every);
+        let granted = loop {
+            tokio::select! {
+                _ = newer.changed() => return Err(other(GIVEN_UP)),
+                () = tokio::time::sleep_until(begun.deadline) => return Err(other(RAN_OUT)),
+                () = tokio::time::sleep(every) => {}
+            }
+            match tokens::ask(http, &token_url, &begun.poll()).await {
+                Ok(granted) => break granted,
+                Err(Denied::Refused(why)) => match why.as_str() {
+                    "authorization_pending" => {}
+                    "slow_down" => every += SLOWER,
+                    "expired_token" => return Err(other(RAN_OUT)),
+                    _ => {
+                        return Err(ProviderError::Other(format!(
+                            "Tidal did not sign you in ({why})"
+                        )));
+                    }
+                },
+                // Tidal out of reach for a moment is no reason to give up
+                // on a wait of minutes.
+                Err(Denied::Failed(error)) if error.is_transient() => {
+                    tracing::debug!(%error, "Tidal could not be asked about the sign-in");
+                    if error == ProviderError::RateLimited {
+                        every += SLOWER;
+                    }
+                }
+                Err(Denied::Failed(error)) => return Err(error),
+            }
+        };
+        self.finish(granted, Way::Code, round).await
+    }
+
+    /// Tidal's number for a track of this provider's: digits, and
+    /// nothing else is ever put into a path.
+    fn number<'a>(&self, track: &'a TrackId) -> Result<&'a str> {
+        if track.provider() == &self.id && tokens::is_number(track.raw()) {
+            Ok(track.raw())
+        } else {
+            Err(ProviderError::NotFound(NOT_A_TRACK.to_owned()))
+        }
+    }
+
+    /// Fails unless the catalogue answers `capability` and someone is
+    /// signed in. Asks Tidal nothing.
+    async fn ready(&self, capability: Capability) -> Result<()> {
+        if !catalogue::capabilities().contains(&capability) {
+            return Err(ProviderError::Unsupported(capability));
+        }
+        self.api.signed_in().await
+    }
+
+    /// Asks Tidal how to fetch a song at a quality, and reads the answer.
+    async fn media_of(&self, number: &str, quality: AudioQuality) -> Result<Media> {
+        let wished = match quality {
+            AudioQuality::Low => "LOW",
+            AudioQuality::Normal => "HIGH",
+            AudioQuality::High => "LOSSLESS",
+        };
+        let answer = self
+            .api
+            .get(
+                &format!("/tracks/{number}/playbackinfopostpaywall"),
+                &[
+                    ("audioquality", wished),
+                    ("playbackmode", "STREAM"),
+                    ("assetpresentation", "FULL"),
+                ],
+            )
             .await?;
-        if !(200..=299).contains(&status) {
-            return Err(said(status, &body, &token.value).into_error());
+        if let Some(presented) = answer["assetPresentation"].as_str()
+            && !presented.eq_ignore_ascii_case("FULL")
+        {
+            return Err(ProviderError::Unplayable(PREVIEW.to_owned()));
         }
-        let user: Value = serde_json::from_slice(&body).map_err(|_| {
-            ProviderError::Incompatible("Tidal's answer about the account could not be read".into())
-        })?;
-        let Some(user_id) = user["data"]["id"].as_str() else {
-            return Err(ProviderError::Incompatible(
-                "Tidal's answer about the account names nobody".to_owned(),
-            ));
+        let unreadable = || {
+            ProviderError::Incompatible("Tidal's answer did not say how to fetch the song".into())
         };
-        let attributes = &user["data"]["attributes"];
-        let text = |name: &str| attributes[name].as_str().unwrap_or_default().trim();
-        let mut name = format!("{} {}", text("firstName"), text("lastName"))
-            .trim()
-            .to_owned();
-        if name.is_empty() {
-            name = text("username").to_owned();
+        let mime = answer["manifestMimeType"].as_str().ok_or_else(unreadable)?;
+        let manifest: String = answer["manifest"]
+            .as_str()
+            .ok_or_else(unreadable)?
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .collect();
+        let manifest = openssl::base64::decode_block(&manifest).map_err(|_| unreadable())?;
+        let media = media::read_manifest(mime, &manifest)?;
+        // What came, and never where from: the addresses carry tokens.
+        let given: String = answer["audioQuality"]
+            .as_str()
+            .unwrap_or_default()
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || *c == '_')
+            .take(24)
+            .collect();
+        tracing::debug!(wished, given, codec = ?media.codec(), "Tidal said how to fetch a song");
+        Ok(media)
+    }
+
+    /// Whether a cover may be fetched from `address`: a page of Tidal's
+    /// over `https`, or wherever a test keeps its pictures.
+    fn is_picture(&self, address: &str) -> bool {
+        if let Some(pictures) = &self.api.places().pictures
+            && address.starts_with(pictures.as_str())
+        {
+            return true;
         }
-        if name.is_empty() {
-            name = "Tidal account".to_owned();
+        url::Url::parse(address).is_ok_and(|url| {
+            url.scheme() == "https"
+                && url
+                    .host_str()
+                    .is_some_and(|host| host == "tidal.com" || host.ends_with(".tidal.com"))
+        })
+    }
+
+    /// Fetches a track's cover to go with its saved audio. `None` for
+    /// whatever goes wrong: a song without its cover is still saved.
+    async fn cover(&self, track: &Track, target: &SaveTarget) -> Option<PathBuf> {
+        let address = track.artwork.best_for(COVER_SIDE)?.url.as_str();
+        if !self.is_picture(address) {
+            return None;
         }
-        let kept = Kept {
-            access_token: granted.access_token,
-            refresh_token: granted.refresh_token,
-            expires_at: tokens::expiry(granted.expires_in),
-            user_id: user_id.to_owned(),
-            name,
-            country: given(attributes["country"].as_str().map(str::to_owned)),
-            client_id,
+        // With no token: a picture is the same for everyone.
+        let response = self.api.http().ok()?.get(address).send().await.ok()?;
+        if !response.status().is_success() {
+            return None;
+        }
+        let picture = http::read(response, MOST_COVER).await.ok()?;
+        let ending = if picture.starts_with(&[0xFF, 0xD8, 0xFF]) {
+            "jpg"
+        } else if picture.starts_with(b"\x89PNG\r\n\x1a\n") {
+            "png"
+        } else {
+            return None;
         };
-        let account = account_of(&kept);
-        let mut signed = self.signed().await;
-        if self.client_id().ok().as_ref() != Some(&kept.client_id) {
-            return Err(ProviderError::Other(
-                "this Tidal sign-in was given up before it was finished".to_owned(),
-            ));
-        }
-        self.keep(&kept).await;
-        *signed = Signed::In(kept);
-        Ok(account)
+        let place = target.cover(ending)?;
+        put(picture, target.scratch(), &place)
+            .await
+            .then_some(place)
     }
 }
 
-/// The account as azmusic shows it. Tidal's account has no picture the
-/// API gives, and whether it is a paying one is not asked.
-fn account_of(kept: &Kept) -> Account {
-    Account {
-        name: kept.name.clone(),
-        avatar_url: None,
-        premium: None,
-    }
-}
-
-/// Reads Tidal's refusal out of an error document. Its sentence is left
-/// out if it repeats the token, which it has no reason to.
-fn said(status: u16, body: &[u8], token: &str) -> Said {
-    let document: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
-    let first = &document["errors"][0];
-    let tidy = |text: &str, most: usize| -> String {
-        text.chars()
-            .filter(|c| !c.is_control())
-            .take(most)
-            .collect()
+/// Writes `bytes` as the file `place`, whole or not at all: beside it
+/// first, at `scratch`, where nothing may be yet. Whether it is there.
+async fn put(bytes: Vec<u8>, scratch: PathBuf, place: &std::path::Path) -> bool {
+    use tokio::io::AsyncWriteExt;
+    let opened = tokio::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&scratch)
+        .await;
+    let Ok(mut file) = opened else {
+        return false;
     };
-    Said {
-        status,
-        code: first["code"]
-            .as_str()
-            .map(|code| tidy(code, 48))
-            .filter(|code| !code.is_empty()),
-        detail: first["detail"]
-            .as_str()
-            .filter(|detail| !detail.contains(token))
-            .map(|detail| tidy(detail, 160))
-            .filter(|detail| !detail.is_empty()),
+    // Ours from here on, and gone again unless it is moved to its place.
+    let unfinished = Unfinished(vec![scratch]);
+    if file.write_all(&bytes).await.is_err() || file.flush().await.is_err() {
+        return false;
+    }
+    drop(file);
+    tokio::fs::rename(&unfinished.0[0], place).await.is_ok()
+}
+
+/// Files that are removed again unless the save they belong to is
+/// finished: also when it is dropped half-way.
+struct Unfinished(Vec<PathBuf>);
+
+impl Unfinished {
+    fn finished(mut self) {
+        self.0.clear();
     }
 }
 
-impl Said {
-    /// Tidal's words for it, in brackets, or nothing.
-    fn words(&self) -> String {
-        match (&self.code, &self.detail) {
-            (Some(code), Some(detail)) => format!(" ({code}: {detail})"),
-            (Some(words), None) | (None, Some(words)) => format!(" ({words})"),
-            (None, None) => String::new(),
+impl Drop for Unfinished {
+    fn drop(&mut self) {
+        for file in &self.0 {
+            let _ = std::fs::remove_file(file);
         }
     }
+}
 
-    /// The refusal as the error a caller with nothing more to say gives.
-    pub(crate) fn into_error(self) -> ProviderError {
-        let words = self.words();
-        match self.status {
-            404 => ProviderError::NotFound(format!("Tidal has no such thing{words}")),
-            403 => ProviderError::Other(format!("Tidal would not allow that{words}")),
-            400 | 409 => {
-                ProviderError::Incompatible(format!("Tidal did not take the request{words}"))
-            }
-            status => {
-                ProviderError::Incompatible(format!("Tidal answered with status {status}{words}"))
-            }
-        }
-    }
+/// Whether `raw` could be an id of Tidal's: a number, or the letters,
+/// digits and dashes a playlist is named with. Nothing else is taken out
+/// of a link.
+fn is_id(raw: &str) -> bool {
+    (1..=64).contains(&raw.len()) && raw.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 
 #[async_trait]
@@ -869,26 +485,11 @@ impl Provider for TidalProvider {
         "Tidal"
     }
 
-    /// No home or explore page, search suggestions, lyrics, history or
-    /// play reporting: the platform either keeps those to Tidal's own
-    /// applications or has them in a shape that could not be written
-    /// blind.
     fn capabilities(&self) -> Capabilities {
-        [
-            Capability::Auth,
-            Capability::Search,
-            Capability::Catalog,
-            Capability::TrackInfo,
-            Capability::Library,
-            Capability::Rating,
-            Capability::PlaylistEditing,
-            Capability::Radio,
-        ]
-        .into_iter()
-        .chain(matches!(self.plays, Plays::InHifi(_)).then_some(Capability::OwnPlayer))
-        // Offered only where the program that saves is there.
-        .chain(self.saves.installed().then_some(Capability::Saving))
-        .collect()
+        catalogue::capabilities()
+            .into_iter()
+            .chain([Capability::Auth, Capability::Saving])
+            .collect()
     }
 
     /// `tidal.com/browse/track/1`, `tidal.com/album/2`,
@@ -908,190 +509,158 @@ impl Provider for TidalProvider {
         if kind == "browse" {
             kind = parts.next()?;
         }
-        let raw = parts.next().filter(|raw| doc::is_id(raw))?;
+        let raw = parts.next().filter(|raw| is_id(raw))?;
         let id = self.id.clone();
+        let numbered = tokens::is_number(raw);
         match kind {
-            "track" => TrackId::new(id, raw).ok().map(LinkTarget::Track),
-            "album" => AlbumId::new(id, raw).ok().map(LinkTarget::Album),
-            "artist" => ArtistId::new(id, raw).ok().map(LinkTarget::Artist),
+            "track" if numbered => TrackId::new(id, raw).ok().map(LinkTarget::Track),
+            "album" if numbered => AlbumId::new(id, raw).ok().map(LinkTarget::Album),
+            "artist" if numbered => ArtistId::new(id, raw).ok().map(LinkTarget::Artist),
             "playlist" => PlaylistId::new(id, raw).ok().map(LinkTarget::Playlist),
             _ => None,
         }
     }
 
-    fn application(&self) -> Option<Application> {
-        Some(Application {
-            built_in: self.built_in.is_some(),
-            page: DASHBOARD.to_owned(),
-            advice: format!(
-                "Tidal answers only applications registered with it. Register one of your own \
-                 on its developer page, give it the redirect address {} and the scopes {}, and \
-                 paste its client ID here. Never use the ID of somebody else's application.",
-                self.redirect.address(),
-                self.scopes().join(", ")
-            ),
-        })
-    }
-
-    /// The application id, when there is none: nothing works without it.
-    /// And the program that plays, whether it runs or not. The one that
-    /// saves is not among them: it is missed only by who saves a song.
-    async fn requirements(&self) -> Vec<Requirement> {
-        let mut needed = Vec::new();
-        if self.client_id().is_err() {
-            needed.push(Requirement {
-                name: "Tidal application id".to_owned(),
-                purpose: "Signs in to Tidal and reads its catalogue".to_owned(),
-                state: RequirementState::Missing,
-                version: None,
-                location: None,
-                note: None,
-                advice: "Tidal gives one to whoever registers an application at \
-                         developer.tidal.com. The settings, under Music sources, say how and \
-                         take it."
-                    .to_owned(),
-            });
-        }
-        if let Plays::InHifi(hifi) = &self.plays {
-            needed.push(hifi.requirement().await);
-        }
-        needed
-    }
-
     fn track_url(&self, track: &TrackId) -> Option<String> {
-        self.is_mine(track.provider(), track.raw())
-            .then(|| format!("https://tidal.com/browse/track/{}", track.raw()))
+        let number = self.number(track).ok()?;
+        Some(catalogue::TRACK_URL.replace("{id}", number))
     }
 
     async fn playback(&self, track: &TrackId, options: &ResolveOptions) -> Result<Playback> {
-        if !self.is_mine(track.provider(), track.raw()) {
-            return Err(pages::not_found("track"));
-        }
-        match &self.plays {
-            Plays::Nothing => Err(ProviderError::Unplayable(pages::PLAYBACK_OFF.to_owned())),
-            Plays::Streams => self.stream(track, options).await.map(Playback::Stream),
-            // It finds a track by this number, and only by a number.
-            Plays::InHifi(_) if !track.raw().bytes().all(|byte| byte.is_ascii_digit()) => {
-                Err(pages::not_found("track"))
-            }
-            Plays::InHifi(hifi) => Ok(Playback::Session(hifi.session(track.raw(), options.length))),
-        }
+        let number = self.number(track)?;
+        let media = self.media_of(number, options.quality).await?;
+        Ok(Playback::Stream(media.stream(options.length)))
     }
 
-    /// Leaves it to streamrip, whoever is signed in here and whatever
-    /// plays the songs.
+    /// Fetches the song Tidal gives this sign-in at the quality asked
+    /// for, and its cover. Only the track's id and its cover's address
+    /// are used.
     async fn save(
         &self,
         track: &Track,
         target: &SaveTarget,
         options: &ResolveOptions,
     ) -> Result<SavedFile> {
-        if !self.is_mine(track.id.provider(), track.id.raw()) {
-            return Err(pages::not_found("track"));
-        }
-        self.saves.save(track.id.raw(), target, options).await
+        let number = self.number(&track.id)?;
+        let media = self.media_of(number, options.quality).await?;
+        let audio = media::save(self.api.http()?, &media, target, SAVE_LIMITS).await?;
+        // From here on the song is there, and goes again if the save is
+        // dropped before it is answered.
+        let mut unfinished = Unfinished(vec![audio.clone()]);
+        let cover = self.cover(track, target).await;
+        unfinished.0.extend(cover.clone());
+        let lossy = options.quality == AudioQuality::High && media.codec() != Codec::Flac;
+        let note = if !lossy {
+            None
+        } else if self.api.way().await == Some(Way::Code) {
+            Some(LESS_BY_CODE.to_owned())
+        } else {
+            Some(LESS.to_owned())
+        };
+        tracing::debug!(
+            codec = ?media.codec(),
+            cover = cover.is_some(),
+            as_asked = note.is_none(),
+            "a Tidal song was saved"
+        );
+        unfinished.finished();
+        Ok(SavedFile { audio, cover, note })
     }
 
-    /// Who is signed in, from what is kept. A sign-in whose token has run
-    /// out is renewed here, so that one Tidal no longer takes shows as
-    /// expired at start-up and not at the first click.
     async fn auth_state(&self) -> AuthState {
-        let mut signed = self.signed().await;
-        if matches!(&*signed, Signed::In(kept) if kept.is_stale()) {
-            // A failure to reach Tidal leaves the sign-in as it was.
-            let _ = self.refresh(&mut signed).await;
-        }
-        match &*signed {
-            Signed::In(kept) => AuthState::SignedIn(account_of(kept)),
-            Signed::Expired => AuthState::Expired,
-            Signed::Out | Signed::Unread => AuthState::SignedOut,
-        }
+        self.api.state().await
     }
 
     async fn sign_in(&self, credentials: Credentials) -> Result<Account> {
         match credentials {
-            Credentials::Link => self.finish_sign_in().await,
-            _ => Err(ProviderError::Other(
-                "Tidal is signed in to on its own page, in a web browser".to_owned(),
-            )),
+            Credentials::Address(pasted) => self.finish_by_address(&pasted).await,
+            Credentials::Link => self.finish_by_code().await,
+            _ => Err(other(ONLY_ON_ITS_PAGE)),
         }
     }
 
     async fn sign_out(&self) -> Result<()> {
-        // A sign-in still waiting for the browser is given up with it.
-        *self.pending() = None;
-        self.begun.send_modify(|count| *count += 1);
-        *self.signed().await = Signed::Out;
-        self.secrets
-            .clear(PROVIDER_ID)
-            .await
-            .map_err(|error| ProviderError::Other(format!("signed out, but {error}")))
+        self.give_up();
+        self.api.forget().await
     }
 
     fn sign_in_methods(&self) -> Vec<SignInMethod> {
-        vec![SignInMethod::Link]
+        vec![Way::Address.method(), Way::Code.method()]
     }
 
+    /// Begins the sign-in by a short code: asks Tidal for one and for
+    /// the page to type it on. Whatever sign-in was begun before is given
+    /// up, whether or not this one begins.
     async fn sign_in_link(&self) -> Result<LinkSignIn> {
-        let client_id = self.client_id()?;
-        // Give up on the one before first: with a fixed port the two
-        // could not both listen.
-        *self.pending() = None;
-        self.begun.send_modify(|count| *count += 1);
-        let (url, pending) = oauth::begin(oauth::Begin {
-            authorize: &self.endpoints.authorize,
-            client_id: &client_id,
-            scopes: &self.scopes(),
-            redirect: &self.redirect,
-            time: self.sign_in_time,
-        })
-        .await?;
-        *self.pending() = Some(pending);
-        Ok(LinkSignIn {
-            url,
-            code: None,
-            expires_in: self.sign_in_time,
-        })
+        let round = self.give_up();
+        let (begun, link) = ByCode::begin(self.api.http()?, &self.api.places().auth).await?;
+        self.wait_for(Pending::ByCode(begun), round)?;
+        Ok(link)
+    }
+
+    /// Begins the sign-in by an address copied back: makes its proof key
+    /// and says which page of Tidal's to open. Tidal is asked nothing.
+    /// Whatever sign-in was begun before is given up.
+    async fn sign_in_page(&self) -> Result<String> {
+        let round = self.give_up();
+        let (begun, page) = ByAddress::begin()?;
+        self.wait_for(Pending::ByAddress(begun), round)?;
+        Ok(page)
+    }
+
+    async fn home(&self) -> Result<Page> {
+        self.ready(Capability::Home).await?;
+        catalogue::home(&self.api).await
     }
 
     async fn search(&self, query: &SearchQuery) -> Result<SearchResults> {
-        self.find(query).await
+        self.ready(Capability::Search).await?;
+        catalogue::search(&self.api, query).await
     }
 
     async fn track(&self, id: &TrackId) -> Result<Track> {
-        self.one_track(id).await
+        self.ready(Capability::TrackInfo).await?;
+        catalogue::track(&self.api, id).await
     }
 
     async fn album(&self, id: &AlbumId) -> Result<(Album, Vec<Track>)> {
-        self.album_page(id).await
+        self.ready(Capability::Catalog).await?;
+        catalogue::album(&self.api, id).await
     }
 
     async fn artist(&self, id: &ArtistId) -> Result<(Artist, Page)> {
-        self.artist_page(id).await
+        self.ready(Capability::Catalog).await?;
+        catalogue::artist(&self.api, id).await
     }
 
     async fn playlist(&self, id: &PlaylistId) -> Result<(Playlist, Vec<Track>)> {
-        self.playlist_page(id).await
+        self.ready(Capability::Catalog).await?;
+        catalogue::playlist(&self.api, id).await
     }
 
     async fn library(&self, section: LibrarySection) -> Result<Vec<Item>> {
-        self.collection(section).await
+        self.ready(Capability::Library).await?;
+        catalogue::library(&self.api, section).await
     }
 
     async fn rate(&self, track: &TrackId, status: LikeStatus) -> Result<()> {
-        self.set_liked(track, status).await
+        self.ready(Capability::Rating).await?;
+        catalogue::rate(&self.api, track, status).await
     }
 
     async fn playlist_add(&self, playlist: &PlaylistId, tracks: &[TrackId]) -> Result<()> {
-        self.add_to_playlist(playlist, tracks).await
+        self.ready(Capability::PlaylistEditing).await?;
+        catalogue::playlist_add(&self.api, playlist, tracks).await
     }
 
     async fn playlist_remove(&self, playlist: &PlaylistId, tracks: &[TrackId]) -> Result<()> {
-        self.remove_from_playlist(playlist, tracks).await
+        self.ready(Capability::PlaylistEditing).await?;
+        catalogue::playlist_remove(&self.api, playlist, tracks).await
     }
 
     async fn playlist_create(&self, new: &NewPlaylist) -> Result<Playlist> {
-        self.make_playlist(new).await
+        self.ready(Capability::PlaylistEditing).await?;
+        catalogue::playlist_create(&self.api, new).await
     }
 
     async fn playlist_edit(
@@ -1100,14 +669,22 @@ impl Provider for TidalProvider {
         title: Option<&str>,
         description: Option<&str>,
     ) -> Result<()> {
-        self.change_playlist(playlist, title, description).await
+        self.ready(Capability::PlaylistEditing).await?;
+        catalogue::playlist_edit(&self.api, playlist, title, description).await
     }
 
     async fn playlist_delete(&self, playlist: &PlaylistId) -> Result<()> {
-        self.delete_playlist(playlist).await
+        self.ready(Capability::PlaylistEditing).await?;
+        catalogue::playlist_delete(&self.api, playlist).await
+    }
+
+    async fn lyrics(&self, track: &TrackId) -> Result<Option<Lyrics>> {
+        self.ready(Capability::Lyrics).await?;
+        catalogue::lyrics(&self.api, track).await
     }
 
     async fn radio(&self, seed: &TrackId) -> Result<Vec<Track>> {
-        self.similar(seed).await
+        self.ready(Capability::Radio).await?;
+        catalogue::radio(&self.api, seed).await
     }
 }

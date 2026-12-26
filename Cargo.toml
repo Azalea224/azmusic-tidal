@@ -32,13 +32,9 @@ openssl = "0.10"
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "http2"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", default-features = false, features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
+tokio = { version = "1", default-features = false, features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
 tracing = "0.1"
 url = "2"
-# Only what is being taken out still needs these two (TIDAL Hi-Fi and
-# streamrip): remove them with it.
-rustix = { version = "1", features = ["process"] }
-toml = "1"
 
 [dev-dependencies]
 azmusic-provider = { git = "https://github.com/Azalea224/azmusic", branch = "main", features = ["testkit"] }
