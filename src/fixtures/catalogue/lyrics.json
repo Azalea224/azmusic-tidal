@@ -1,0 +1,9 @@
+{
+  "trackId": 9001,
+  "lyricsProvider": "MADE UP WORDS",
+  "providerCommontrackId": "1",
+  "providerLyricsId": "2",
+  "lyrics": "First made-up line\nSecond made-up line",
+  "subtitles": "[00:12.50] First made-up line\n[00:20.05]\nno time on this one\n[01:02.345] Second made-up line",
+  "isRightToLeft": false
+}

@@ -1,0 +1,392 @@
+{
+  "id": "made-up",
+  "title": "Home",
+  "rows": [
+    {
+      "modules": [
+        {
+          "type": "FEATURED_PROMOTIONS",
+          "title": "Featured",
+          "items": [
+            {
+              "header": "An advertisement",
+              "type": "PLAYLIST",
+              "artifactId": "0a1b2c3d-0000-4000-8000-000000000009"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modules": [
+        {
+          "id": "made-up",
+          "type": "ALBUM_LIST",
+          "title": "New albums",
+          "width": 100,
+          "pagedList": {
+            "limit": 50,
+            "offset": 0,
+            "totalNumberOfItems": 2,
+            "items": [
+              {
+                "id": 7001,
+                "title": "Harbour Weather",
+                "version": null,
+                "cover": "0a1b2c3d-0000-4000-8000-000000000071",
+                "artist": {
+                  "id": 5001,
+                  "name": "Tin Lanterns",
+                  "type": "MAIN",
+                  "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+                  "handle": null
+                },
+                "artists": [
+                  {
+                    "id": 5001,
+                    "name": "Tin Lanterns",
+                    "type": "MAIN",
+                    "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+                    "handle": null
+                  }
+                ],
+                "numberOfTracks": 3,
+                "duration": 600,
+                "releaseDate": "2021-03-05",
+                "type": "ALBUM",
+                "explicit": false,
+                "streamReady": true,
+                "allowStreaming": true
+              },
+              {
+                "id": 7009
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "modules": [
+        {
+          "id": "made-up",
+          "type": "MIX_LIST",
+          "title": "Mixes for you",
+          "width": 100,
+          "pagedList": {
+            "limit": 50,
+            "offset": 0,
+            "totalNumberOfItems": 1,
+            "items": [
+              {
+                "id": "0011aabbccdd22",
+                "title": "My Mix 1",
+                "mixType": "DISCOVERY_MIX"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "modules": [
+        {
+          "id": "made-up",
+          "type": "MIXED_TYPES_LIST",
+          "title": "Suggested for you",
+          "width": 100,
+          "pagedList": {
+            "limit": 50,
+            "offset": 0,
+            "totalNumberOfItems": 3,
+            "items": [
+              {
+                "type": "PLAYLIST",
+                "item": {
+                  "uuid": "0a1b2c3d-0000-4000-8000-000000000001",
+                  "title": "Ferries at Night",
+                  "description": "Made up.",
+                  "image": "0a1b2c3d-0000-4000-8000-000000001001",
+                  "squareImage": "0a1b2c3d-0000-4000-8000-000000002001",
+                  "numberOfTracks": 3,
+                  "numberOfVideos": 0,
+                  "creator": {
+                    "id": 0
+                  },
+                  "type": "EDITORIAL",
+                  "publicPlaylist": false,
+                  "duration": 600,
+                  "created": "2024-01-02T03:04:05.000+0000",
+                  "lastUpdated": "2024-02-03T04:05:06.000+0000"
+                }
+              },
+              {
+                "type": "MIX",
+                "item": {
+                  "id": "0011aabbccdd22"
+                }
+              },
+              {
+                "type": "ARTIST",
+                "item": {
+                  "id": 5001,
+                  "name": "Tin Lanterns",
+                  "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+                  "artistTypes": [
+                    "ARTIST"
+                  ],
+                  "popularity": 5,
+                  "url": "http://www.tidal.com/artist/5001"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "made-up",
+          "type": "TRACK_LIST",
+          "title": "New tracks",
+          "width": 100,
+          "pagedList": {
+            "limit": 50,
+            "offset": 0,
+            "totalNumberOfItems": 2,
+            "items": [
+              {
+                "id": 9001,
+                "title": "Slow Ferry",
+                "duration": 201,
+                "version": null,
+                "artist": {
+                  "id": 5001,
+                  "name": "Tin Lanterns",
+                  "type": "MAIN",
+                  "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+                  "handle": null
+                },
+                "artists": [
+                  {
+                    "id": 5001,
+                    "name": "Tin Lanterns",
+                    "type": "MAIN",
+                    "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+                    "handle": null
+                  },
+                  {
+                    "id": 5002,
+                    "name": "Odalys Fenwick",
+                    "type": "FEATURED",
+                    "picture": null
+                  }
+                ],
+                "album": {
+                  "id": 7001,
+                  "title": "Harbour Weather",
+                  "cover": "0a1b2c3d-0000-4000-8000-000000000071",
+                  "vibrantColor": "#3b5c7d",
+                  "videoCover": null,
+                  "releaseDate": "2021-03-05"
+                },
+                "audioQuality": "LOSSLESS",
+                "trackNumber": 1,
+                "volumeNumber": 1,
+                "explicit": true,
+                "popularity": 12,
+                "streamReady": true,
+                "allowStreaming": true,
+                "premiumStreamingOnly": false,
+                "mediaMetadata": {
+                  "tags": [
+                    "LOSSLESS"
+                  ]
+                },
+                "mixes": {
+                  "TRACK_MIX": "0011aabbccdd22"
+                }
+              },
+              {
+                "id": 9002,
+                "title": "Paper Compass",
+                "duration": 202,
+                "version": "Live",
+                "artist": {
+                  "id": 5001,
+                  "name": "Tin Lanterns",
+                  "type": "MAIN",
+                  "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+                  "handle": null
+                },
+                "artists": [
+                  {
+                    "id": 5001,
+                    "name": "Tin Lanterns",
+                    "type": "MAIN",
+                    "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+                    "handle": null
+                  }
+                ],
+                "album": {
+                  "id": 7001,
+                  "title": "Harbour Weather",
+                  "cover": "0a1b2c3d-0000-4000-8000-000000000071",
+                  "vibrantColor": "#3b5c7d",
+                  "videoCover": null,
+                  "releaseDate": "2021-03-05"
+                },
+                "audioQuality": "LOSSLESS",
+                "trackNumber": 1,
+                "volumeNumber": 1,
+                "explicit": false,
+                "popularity": 12,
+                "streamReady": true,
+                "allowStreaming": true,
+                "premiumStreamingOnly": false,
+                "mediaMetadata": {
+                  "tags": [
+                    "LOSSLESS"
+                  ]
+                },
+                "mixes": {
+                  "TRACK_MIX": "0011aabbccdd22"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "modules": [
+        {
+          "type": "HIGHLIGHT_MODULE",
+          "title": "Worth a listen",
+          "highlights": [
+            {
+              "title": "Album of the week",
+              "item": {
+                "type": "ALBUM",
+                "item": {
+                  "id": 7003,
+                  "title": "Tide Tables",
+                  "version": null,
+                  "cover": "0a1b2c3d-0000-4000-8000-000000000073",
+                  "artist": {
+                    "id": 5001,
+                    "name": "Tin Lanterns",
+                    "type": "MAIN",
+                    "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+                    "handle": null
+                  },
+                  "artists": [
+                    {
+                      "id": 5001,
+                      "name": "Tin Lanterns",
+                      "type": "MAIN",
+                      "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+                      "handle": null
+                    }
+                  ],
+                  "numberOfTracks": 3,
+                  "duration": 600,
+                  "releaseDate": "2021-03-05",
+                  "type": "EP",
+                  "explicit": false,
+                  "streamReady": true,
+                  "allowStreaming": true
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modules": [
+        {
+          "type": "PAGE_LINKS",
+          "title": "Genres",
+          "pagedList": {
+            "limit": 50,
+            "offset": 0,
+            "totalNumberOfItems": 1,
+            "items": [
+              {
+                "title": "Folk",
+                "apiPath": "pages/genre_folk"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "modules": [
+        {
+          "id": "made-up",
+          "type": "TRACK_LIST",
+          "title": "",
+          "width": 100,
+          "pagedList": {
+            "limit": 50,
+            "offset": 0,
+            "totalNumberOfItems": 1,
+            "items": [
+              {
+                "id": 9001,
+                "title": "Slow Ferry",
+                "duration": 201,
+                "version": null,
+                "artist": {
+                  "id": 5001,
+                  "name": "Tin Lanterns",
+                  "type": "MAIN",
+                  "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+                  "handle": null
+                },
+                "artists": [
+                  {
+                    "id": 5001,
+                    "name": "Tin Lanterns",
+                    "type": "MAIN",
+                    "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+                    "handle": null
+                  },
+                  {
+                    "id": 5002,
+                    "name": "Odalys Fenwick",
+                    "type": "FEATURED",
+                    "picture": null
+                  }
+                ],
+                "album": {
+                  "id": 7001,
+                  "title": "Harbour Weather",
+                  "cover": "0a1b2c3d-0000-4000-8000-000000000071",
+                  "vibrantColor": "#3b5c7d",
+                  "videoCover": null,
+                  "releaseDate": "2021-03-05"
+                },
+                "audioQuality": "LOSSLESS",
+                "trackNumber": 1,
+                "volumeNumber": 1,
+                "explicit": true,
+                "popularity": 12,
+                "streamReady": true,
+                "allowStreaming": true,
+                "premiumStreamingOnly": false,
+                "mediaMetadata": {
+                  "tags": [
+                    "LOSSLESS"
+                  ]
+                },
+                "mixes": {
+                  "TRACK_MIX": "0011aabbccdd22"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
