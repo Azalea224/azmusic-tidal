@@ -31,7 +31,7 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 [[package]]
 name = "azmusic-model"
 version = "0.2.0-rc.1"
-source = "git+https://github.com/Azalea224/azmusic?branch=main#3eaf5b3f4342243535f0078e171de04f0fe5d86b"
+source = "git+https://github.com/Azalea224/azmusic?branch=main#2aff0bd6283b3f33768cc0e6b0114a96d1430b9e"
 dependencies = [
  "serde",
  "thiserror",
@@ -40,7 +40,7 @@ dependencies = [
 [[package]]
 name = "azmusic-provider"
 version = "0.2.0-rc.1"
-source = "git+https://github.com/Azalea224/azmusic?branch=main#3eaf5b3f4342243535f0078e171de04f0fe5d86b"
+source = "git+https://github.com/Azalea224/azmusic?branch=main#2aff0bd6283b3f33768cc0e6b0114a96d1430b9e"
 dependencies = [
  "async-trait",
  "azmusic-model",
@@ -52,7 +52,7 @@ dependencies = [
 [[package]]
 name = "azmusic-provider-remote"
 version = "0.2.0-rc.1"
-source = "git+https://github.com/Azalea224/azmusic?branch=main#3eaf5b3f4342243535f0078e171de04f0fe5d86b"
+source = "git+https://github.com/Azalea224/azmusic?branch=main#2aff0bd6283b3f33768cc0e6b0114a96d1430b9e"
 dependencies = [
  "async-trait",
  "azmusic-model",
@@ -165,7 +165,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -808,7 +808,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.101.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1031,7 +1031,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1419,15 +1419,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
 dependencies = [
  "windows-link 0.2.1",
-]
-
-[[package]]
-name = "windows-sys"
-version = "0.101.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eed2df9f5f458664c87437f6758f0d93085b06433bf66b2b84c23c19f3d2012c"
-dependencies = [
- "windows-link 0.101.0",
 ]
 
 [[package]]
