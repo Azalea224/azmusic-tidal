@@ -7,7 +7,8 @@ This is not Tidal's program, and Tidal has not approved it. It signs in as
 one of Tidal's own applications, which Tidal's terms of use do not allow:
 Tidal could stop it from working on any day, and could suspend or close the
 account it is used with. You need a paid Tidal subscription. It was written
-without a Tidal account and has never been tried against Tidal itself.
+without a Tidal account, and hardly any of it has been tried against Tidal
+itself.
 
 It needs azmusic 0.5.0 or newer, OpenSSL 3 (libssl.so.3 and libcrypto.so.3;
 on Arch Linux the package openssl-3) and glibc 2.39 or newer.
