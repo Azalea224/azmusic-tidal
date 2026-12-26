@@ -13,7 +13,6 @@ use serde_json::Value;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Verb {
     Post,
-    Put,
     Delete,
 }
 

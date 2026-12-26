@@ -65,13 +65,10 @@
 //! sign-ins are really given what they are said to be given.
 
 mod api;
-#[allow(dead_code, reason = "all of it is used once the catalogue is written")]
 mod ask;
-#[allow(dead_code, reason = "a stub until the catalogue is written")]
 mod catalogue;
 mod client;
 mod http;
-#[allow(dead_code, reason = "a stub until the media code is written")]
 mod media;
 mod signin;
 mod tokens;

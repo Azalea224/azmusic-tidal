@@ -835,11 +835,6 @@ async fn asking_adds_the_country_and_the_token_and_nothing_else() {
     assert_eq!(sent.one("limit"), Some("1"));
     assert_eq!(sent.one("countryCode"), Some("NO"));
 
-    api.send(Verb::Put, "/things", &[], &[], None)
-        .await
-        .expect("it is taken");
-    assert_eq!(stand.world().last("/v1/things").method, "PUT");
-
     // An answer with nothing in it is nothing, not a fault.
     let gone = api
         .send(Verb::Delete, "/things/7", &[], &[], Some("\"made-up-tag\""))

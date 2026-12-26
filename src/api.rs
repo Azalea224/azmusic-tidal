@@ -672,7 +672,6 @@ impl Ask for Api {
     ) -> Result<Value> {
         let method = match verb {
             Verb::Post => reqwest::Method::POST,
-            Verb::Put => reqwest::Method::PUT,
             Verb::Delete => reqwest::Method::DELETE,
         };
         // Something to delete is named by the path alone.
