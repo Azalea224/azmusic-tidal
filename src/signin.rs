@@ -33,7 +33,6 @@ use crate::tokens;
 /// application is registered with.
 const REDIRECT: &str = "https://tidal.com/android/login/auth";
 const REDIRECT_HOST: &str = "tidal.com";
-const REDIRECT_PATH: &str = "/android/login/auth";
 /// The page a sign-in by address begins on.
 const PAGE: &str = "https://login.tidal.com/authorize";
 /// What a sign-in asks leave for, as Tidal's applications write it.
@@ -51,11 +50,12 @@ const STATE_LENGTH: usize = 22;
 /// The most characters a code may have.
 const MOST_CODE: usize = 4096;
 
-const NOT_THE_ADDRESS: &str = "That is not the address Tidal's sign-in ends at. After you have \
-     signed in, the browser shows a page at tidal.com/android/login/auth, which may say that \
-     nothing was found. Copy that page's whole address from the address bar and paste it here.";
-const NO_CODE: &str = "That address carries no sign-in code. Copy the whole address, to its very \
-     end, and paste it again.";
+const NOT_THE_ADDRESS: &str = "That is not an address of Tidal's. After you have signed in, the \
+     browser shows a page at tidal.com, which may say that nothing was found. Copy that page's \
+     whole address from the address bar and paste it here.";
+const NO_CODE: &str = "That address carries no sign-in code. Copy the whole address the browser \
+     ended at, to its very end, and paste it again. If the address in the browser has no \
+     \"code=\" in it at all, Tidal's page has changed it: sign in with a code instead.";
 const FROM_BEFORE: &str = "That address is from an earlier sign-in. Open the sign-in page again \
      and copy the address that one ends at.";
 
@@ -184,9 +184,16 @@ impl ByAddress {
         Ok((begun, page.into()))
     }
 
-    /// The code in the address the user pasted. The address has to be the
-    /// one Tidal's sign-in ends at; white space anywhere in it, quotation
-    /// marks around it and a missing `https://` are forgiven.
+    /// The code in the address the user pasted. The address has to be one
+    /// of Tidal's; white space anywhere in it, quotation marks around it
+    /// and a missing `https://` are forgiven.
+    ///
+    /// Which page of Tidal's it is does not matter, and the code may be in
+    /// the query or after the `#`: the first real sign-in (2026-12-26)
+    /// ended at a page whose address this add-on refused for not being
+    /// `/android/login/auth`, and Tidal's site is free to send a browser on
+    /// from there. Nothing is lost by taking it: a code is worth something
+    /// only with this sign-in's proof key, and Tidal says whether it is one.
     ///
     /// The state is held to this much: one that is another sign-in's of
     /// this add-on is refused. One that is missing, or that is nothing
@@ -204,17 +211,25 @@ impl ByAddress {
         let address = url::Url::parse(&whole).map_err(|_| other(NOT_THE_ADDRESS))?;
         let host = address.host_str().unwrap_or_default();
         let ours = matches!(address.scheme(), "https" | "http")
-            && (host == REDIRECT_HOST || host.strip_prefix("www.") == Some(REDIRECT_HOST))
-            && address.path().trim_end_matches('/') == REDIRECT_PATH;
+            && (host == REDIRECT_HOST
+                || host
+                    .strip_suffix(REDIRECT_HOST)
+                    .is_some_and(|before| before.ends_with('.')));
         if !ours {
             return Err(other(NOT_THE_ADDRESS));
         }
+        // What follows a `#` is read as a query too, with or without a
+        // path of its own before a `?`.
+        let fragment = address.fragment().unwrap_or_default();
+        let fragment = fragment
+            .split_once('?')
+            .map_or(fragment, |(_, after)| after);
         let given = |name: &str| {
             address
                 .query_pairs()
-                .find(|(key, _)| key == name)
+                .chain(url::form_urlencoded::parse(fragment.as_bytes()))
+                .find(|(key, value)| key == name && !value.is_empty())
                 .map(|(_, value)| value.into_owned())
-                .filter(|value| !value.is_empty())
         };
         if let Some(why) = given("error") {
             let why: String = why
@@ -433,6 +448,13 @@ mod tests {
             // A state that is nobody's: Tidal's own word for none.
             "https://tidal.com/android/login/auth?code=made-up-code&state=na".to_owned(),
             "<http://tidal.com/android/login/auth?code=made-up-code>".to_owned(),
+            // Tidal's site sent the browser on to another of its pages.
+            format!("https://tidal.com/us/android/login/auth?code=made-up-code&state={state}"),
+            format!("https://tidal.com/android/login?code=made-up-code&state={state}"),
+            "https://listen.tidal.com/login/auth?lang=en&code=made-up-code".to_owned(),
+            // The code after the `#`, alone or behind a path of its own.
+            format!("https://tidal.com/android/login/auth#code=made-up-code&state={state}"),
+            "https://tidal.com/#/login/auth?code=made-up-code".to_owned(),
         ] {
             assert_eq!(
                 begun.code_in(&pasted).ok().as_deref(),
@@ -451,17 +473,19 @@ mod tests {
             (String::new(), NOT_THE_ADDRESS),
             ("made-up-code".to_owned(), NOT_THE_ADDRESS),
             // The page the sign-in began on, not the one it ends at.
-            (page.clone(), NOT_THE_ADDRESS),
+            (page.clone(), NO_CODE),
+            // Where Tidal's site may leave a browser, the code gone.
+            ("https://tidal.com/404".to_owned(), NO_CODE),
+            (
+                "https://nottidal.com/android/login/auth?code=made-up-code".to_owned(),
+                NOT_THE_ADDRESS,
+            ),
             (
                 format!("https://tidal.example/android/login/auth?code=made-up-code&state={state}"),
                 NOT_THE_ADDRESS,
             ),
             (
                 "https://tidal.com.example/android/login/auth?code=made-up-code".to_owned(),
-                NOT_THE_ADDRESS,
-            ),
-            (
-                format!("https://tidal.com/android/login?code=made-up-code&state={state}"),
                 NOT_THE_ADDRESS,
             ),
             (

@@ -548,7 +548,8 @@ async fn a_sign_in_tidal_refuses_keeps_nothing_and_can_be_tried_again() {
     // Addresses that are not the one, which Tidal is not asked about.
     let asked = stand.world().asked.len();
     for pasted in [
-        "https://login.tidal.com/authorize?code=made-up-code-0123",
+        "https://login.tidal.com/authorize?state=made-up-state-0123",
+        "https://tidal.example/android/login/auth?code=made-up-code-0123",
         "https://tidal.com/android/login/auth",
         "made-up-code-0123",
         "",
