@@ -28,10 +28,14 @@ It is not part of azmusic and is not installed with it.
 azmusic shows these points and asks you to agree before it switches the
 source on. Whether to use it is yours to decide, for your own account.
 
-**None of it has met Tidal.** It was written without a Tidal account, from
-reading how another client asks Tidal, and tried only against stand-ins on
-this computer. Expect the first real sign-in to find things that are
-wrong, and please say what you find.
+**It has barely met Tidal.** It was written without a Tidal account, from
+reading how another client asks Tidal, and tried against stand-ins on
+this computer. The first real sign-in, on 26 December 2026, got as far
+as Tidal's own page and back: the address copied from the browser was
+refused by this add-on, which has since been changed to take any address
+of Tidal's that carries a code. Nothing after that step has met Tidal.
+Expect a real sign-in to find more that is wrong, and please say what
+you find.
 
 ## Installing
 
