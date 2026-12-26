@@ -1,0 +1,128 @@
+# Builds and drafts a release when a version tag is pushed. The tag has to
+# name the version in Cargo.toml and source.toml (packaging/pack.sh looks).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Archive (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # The system azmusic's AppImage is built on, so that the program
+        # asks for no newer glibc than the AppImage does.
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install stable Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      # No caches in this workflow: release artefacts are built from
+      # scratch so a poisoned cache cannot reach them.
+      - name: Install OpenSSL's headers
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libssl-dev pkg-config
+
+      # No test reaches Tidal or any other service.
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build
+        run: cargo build --release --locked
+
+      # The README says what the program needs of the computer it runs on.
+      - name: Check what the program links
+        run: |
+          readelf --dynamic --wide target/release/azmusic-tidal |
+            sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | LC_ALL=C sort | tee needed.txt
+          if grep -vE '^(libssl\.so\.3|libcrypto\.so\.3|libgcc_s\.so\.1|libc\.so\.6|libm\.so\.6|ld-linux-[a-z0-9_-]+\.so\.[0-9])$' needed.txt; then
+            echo "the program links something the README does not name" >&2
+            exit 1
+          fi
+
+      - name: Pack
+        env:
+          TAG: ${{ github.ref_name }}
+        run: packaging/pack.sh dist
+
+      - name: Check the archive installs
+        run: |
+          mkdir "${RUNNER_TEMP}/try"
+          tar --extract --gzip --file dist/*.tar.gz --directory "${RUNNER_TEMP}/try"
+          export XDG_DATA_HOME="${RUNNER_TEMP}/data"
+          "${RUNNER_TEMP}/try/tidal/install.sh"
+          test -x "${XDG_DATA_HOME}/azmusic/sources/tidal/azmusic-tidal"
+          test -f "${XDG_DATA_HOME}/azmusic/sources/tidal/source.toml"
+          "${RUNNER_TEMP}/try/tidal/install.sh" --uninstall
+          test ! -e "${XDG_DATA_HOME}/azmusic/sources/tidal"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archive-${{ matrix.arch }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Draft the release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the release
+      id-token: write # sign the provenance attestation
+      attestations: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: archive-*
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum -- *.tar.gz > SHA256SUMS
+
+      # Attestations for private repositories need a GitHub Enterprise plan.
+      - name: Build provenance
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.tar.gz
+
+      - name: Draft the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          notes="This is not Tidal's program, and Tidal has not approved it. Read \"Read this first\" in the README before installing it, and \"With the azmusic AppImage\" for how."
+          flags=(--draft --generate-notes --notes "${notes}" --verify-tag --title "azmusic-tidal ${TAG#v}")
+          case "${TAG}" in
+            *-*) flags+=(--prerelease) ;;
+          esac
+          gh release create "${TAG}" "${flags[@]}" -- dist/*.tar.gz dist/SHA256SUMS
