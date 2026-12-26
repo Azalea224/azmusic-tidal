@@ -491,11 +491,9 @@ pub(crate) async fn library(ask: &dyn Ask, section: LibrarySection) -> Result<Ve
 }
 
 /// A like makes the track a favourite, and taking the like back takes it
-/// out again. Tidal has no dislike.
+/// out again. Tidal has no dislike, so one is taken as far as Tidal can
+/// take it: the track is no favourite any more.
 pub(crate) async fn rate(ask: &dyn Ask, track: &TrackId, status: LikeStatus) -> Result<()> {
-    if status == LikeStatus::Disliked {
-        return Err(ProviderError::Unsupported(Capability::Rating));
-    }
     let path = format!("/users/{}/favorites/tracks", signed_in(ask)?);
     let raw = number!(track, "track")?;
     if status == LikeStatus::Liked {

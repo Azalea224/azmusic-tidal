@@ -624,7 +624,7 @@ async fn sections_tidal_has_not_are_unsupported() {
 }
 
 #[tokio::test]
-async fn a_like_is_a_favourite_and_there_is_no_dislike() {
+async fn a_like_is_a_favourite_and_a_dislike_takes_it_back() {
     let list = format!("/users/{USER}/favorites/tracks");
     let one = format!("{list}/9001");
     let stand = Stand::new()
@@ -634,12 +634,12 @@ async fn a_like_is_a_favourite_and_there_is_no_dislike() {
     rate(&stand, &id("9001"), LikeStatus::Indifferent)
         .await
         .unwrap();
-    assert_eq!(
-        rate(&stand, &id("9001"), LikeStatus::Disliked).await,
-        Err(ProviderError::Unsupported(Capability::Rating))
-    );
+    rate(&stand, &id("9001"), LikeStatus::Disliked)
+        .await
+        .unwrap();
     let asked = stand.asked();
-    assert_eq!(asked.len(), 2);
+    assert_eq!(asked.len(), 3);
+    assert_eq!((asked[2].verb, &asked[2].path), (Some(Verb::Delete), &one));
     assert_eq!(asked[0].verb, Some(Verb::Post));
     assert_eq!(asked[0].form, owned(&[("trackId", "9001")]));
     assert_eq!((asked[1].verb, &asked[1].path), (Some(Verb::Delete), &one));
