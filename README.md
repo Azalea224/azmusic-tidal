@@ -80,6 +80,15 @@ azmusic's *Audio quality* and *Quality of saved songs* are passed on:
 *High* for FLAC as on a CD. Tidal gives what the subscription and the
 sign-in allow, which may be less.
 
+## What is missing
+
+- A playlist made from azmusic gets the visibility Tidal gives by
+  default; the choice in azmusic's dialog is not passed on.
+- Tidal's mixes and videos are not shown, so its home page is shorter
+  here than in Tidal's own programs.
+- Tidal has no dislike: disliking a song in azmusic takes its like back.
+- History, podcasts and uploads have no page.
+
 ## Building and testing
 
 ```bash
@@ -87,7 +96,9 @@ cargo test
 cargo clippy --all-targets -- -D warnings
 ```
 
-The tests need no network and never reach Tidal. The crates of azmusic's
+The tests need no network and never reach Tidal. `AZMUSIC_TIDAL_LOG`
+(a tracing filter such as `debug`) says how much the program logs; it
+logs to azmusic's own log, at azmusic's `debug` level. The crates of azmusic's
 that this builds on (`azmusic-provider`, `azmusic-provider-remote`) come
 from azmusic's repository.
 

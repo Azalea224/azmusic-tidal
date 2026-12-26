@@ -1569,3 +1569,52 @@ async fn nothing_shown_or_logged_holds_a_secret() {
         }
     }
 }
+
+/// `source.toml` is what azmusic goes by before the program has started,
+/// so it has to say what the program then says of itself.
+#[tokio::test]
+async fn source_toml_says_what_the_program_says() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let folder = Scratch::new();
+    let program = folder.0.join("azmusic-tidal");
+    std::fs::write(&program, b"#!/bin/sh\n").expect("a program");
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("a mode");
+    let manifest =
+        azmusic_provider_remote::Manifest::parse(include_str!("../source.toml"), &folder.0)
+            .expect("source.toml is read");
+
+    let stand = Stand::start().await;
+    let (provider, _secrets) = provider(&stand);
+    let about = crate::about();
+    assert_eq!(manifest.id.as_str(), crate::PROVIDER_ID);
+    assert_eq!(manifest.name, provider.display_name());
+    assert_eq!(manifest.version, env!("CARGO_PKG_VERSION"));
+    assert_eq!(manifest.description.capabilities, provider.capabilities());
+    assert_eq!(
+        manifest.description.sign_in_methods,
+        provider.sign_in_methods()
+    );
+    assert_eq!(manifest.description.save_notice, provider.save_notice());
+    assert_eq!(manifest.description.track_url, about.track_url);
+    assert_eq!(manifest.description.links, about.links);
+
+    // The notice names the risk in words a reader cannot miss.
+    let notice = manifest.notice.expect("a notice");
+    for words in ["terms of use", "close", "copy protection"] {
+        assert!(notice.contains(words), "the notice leaves out {words:?}");
+    }
+    // Every address the provider itself takes as a link, azmusic takes
+    // too once it goes by these patterns.
+    for link in &about.links {
+        let address = format!("https://{}{}", link.host, link.path);
+        let id = match link.kind {
+            azmusic_provider_remote::LinkKind::Playlist => "0a1b2c3d-0000-4000-8000-00000000abcd",
+            _ => "9001",
+        };
+        assert!(
+            provider.link_target(&format!("{address}{id}")).is_some(),
+            "{address}"
+        );
+    }
+}

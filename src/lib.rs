@@ -104,6 +104,41 @@ use tokens::{Denied, Granted};
 /// sign-in in the secret store.
 pub const PROVIDER_ID: &str = "tidal";
 
+/// What azmusic is told of this source that the provider interface only
+/// answers as functions: where a track's page is, and which addresses
+/// are Tidal's pages. The same as `source.toml` says, which stands until
+/// the program has said it itself.
+#[must_use]
+pub fn about() -> azmusic_provider_remote::About {
+    use azmusic_provider_remote::{LinkKind, LinkPattern};
+    let kinds = [
+        ("track", LinkKind::Track),
+        ("album", LinkKind::Album),
+        ("artist", LinkKind::Artist),
+        ("playlist", LinkKind::Playlist),
+    ];
+    let places = [
+        ("tidal.com", "/browse/"),
+        ("tidal.com", "/"),
+        ("www.tidal.com", "/browse/"),
+        ("listen.tidal.com", "/"),
+    ];
+    let links = places
+        .iter()
+        .flat_map(|(host, before)| {
+            kinds.iter().map(move |(word, kind)| LinkPattern {
+                host: (*host).to_owned(),
+                path: format!("{before}{word}/"),
+                kind: *kind,
+            })
+        })
+        .collect();
+    azmusic_provider_remote::About {
+        track_url: Some(catalogue::TRACK_URL.to_owned()),
+        links,
+    }
+}
+
 /// How much longer Tidal is left alone between two questions about a
 /// sign-in by code each time it says they come too fast.
 const SLOWER: Duration = Duration::from_secs(5);
