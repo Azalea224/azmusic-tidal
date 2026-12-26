@@ -16,7 +16,9 @@ use azmusic_tidal::TidalProvider;
 /// What azmusic sets for a program it starts as an add-on source.
 const STARTED_BY_AZMUSIC: &str = "AZMUSIC_SOURCE_PROTOCOL";
 
-#[tokio::main(flavor = "multi_thread", worker_threads = 2)]
+// One thread: every thread costs the user a heap of its own, and all
+// this program does is wait for azmusic and for Tidal.
+#[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
     if std::env::var_os(STARTED_BY_AZMUSIC).is_none() {
         eprintln!(

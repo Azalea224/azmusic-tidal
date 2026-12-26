@@ -35,7 +35,7 @@ reqwest = { version = "0.13", default-features = false, features = ["native-tls"
 roxmltree = "0.21"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", default-features = false, features = ["fs", "io-std", "io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+tokio = { version = "1", default-features = false, features = ["fs", "io-std", "io-util", "macros", "net", "rt", "sync", "time"] }
 tracing = "0.1"
 # What the program logs goes to its standard error, which azmusic reads
 # into its own log.
