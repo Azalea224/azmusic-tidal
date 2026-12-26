@@ -63,13 +63,13 @@ package of this. It needs no Rust and no root.
    from this repository, by its release workflow:
 
    ```bash
-   gh attestation verify azmusic-tidal-0.1.0-x86_64.tar.gz --repo Azalea224/azmusic-tidal
+   gh attestation verify azmusic-tidal-0.1.1-x86_64.tar.gz --repo Azalea224/azmusic-tidal
    ```
 
 3. Unpack it (with the name of the one you have) and install:
 
    ```bash
-   tar -xf azmusic-tidal-0.1.0-x86_64.tar.gz
+   tar -xf azmusic-tidal-0.1.1-x86_64.tar.gz
    ./tidal/install.sh
    ```
 

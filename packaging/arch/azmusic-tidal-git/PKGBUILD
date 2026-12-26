@@ -1,7 +1,7 @@
 # Maintainer: Azalea224
 
 pkgname=azmusic-tidal-git
-pkgver=0.1.0.r0.g0000000
+pkgver=0.1.1.r0.g0000000
 pkgrel=1
 pkgdesc='Tidal for azmusic, as an add-on source (not approved by Tidal; read the README)'
 arch=('x86_64' 'aarch64')
