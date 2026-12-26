@@ -76,6 +76,9 @@ mod media;
 mod signin;
 mod tokens;
 
+#[cfg(test)]
+mod tests;
+
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -192,6 +195,13 @@ impl TidalProvider {
             begun: watch::Sender::new(0),
             pace: None,
         }
+    }
+
+    /// Asks about a sign-in by code this often, whatever Tidal says.
+    #[cfg(test)]
+    pub(crate) fn with_pace(mut self, pace: Duration) -> Self {
+        self.pace = Some(pace);
+        self
     }
 
     fn pending(&self) -> std::sync::MutexGuard<'_, Option<Pending>> {
