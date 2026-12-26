@@ -1,0 +1,244 @@
+{
+  "artists": {
+    "limit": 50,
+    "offset": 0,
+    "totalNumberOfItems": 2,
+    "items": [
+      {
+        "id": 5001,
+        "name": "Tin Lanterns",
+        "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+        "artistTypes": [
+          "ARTIST"
+        ],
+        "popularity": 5,
+        "url": "http://www.tidal.com/artist/5001"
+      },
+      {
+        "id": null,
+        "name": "No number"
+      }
+    ]
+  },
+  "albums": {
+    "limit": 50,
+    "offset": 0,
+    "totalNumberOfItems": 1,
+    "items": [
+      {
+        "id": 7001,
+        "title": "Harbour Weather",
+        "version": null,
+        "cover": "0a1b2c3d-0000-4000-8000-000000000071",
+        "artist": {
+          "id": 5001,
+          "name": "Tin Lanterns",
+          "type": "MAIN",
+          "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+          "handle": null
+        },
+        "artists": [
+          {
+            "id": 5001,
+            "name": "Tin Lanterns",
+            "type": "MAIN",
+            "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+            "handle": null
+          }
+        ],
+        "numberOfTracks": 3,
+        "duration": 600,
+        "releaseDate": "2021-03-05",
+        "type": "ALBUM",
+        "explicit": false,
+        "streamReady": true,
+        "allowStreaming": true
+      }
+    ]
+  },
+  "tracks": {
+    "limit": 50,
+    "offset": 0,
+    "totalNumberOfItems": 3,
+    "items": [
+      {
+        "id": 9001,
+        "title": "Slow Ferry",
+        "duration": 201,
+        "version": null,
+        "artist": {
+          "id": 5001,
+          "name": "Tin Lanterns",
+          "type": "MAIN",
+          "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+          "handle": null
+        },
+        "artists": [
+          {
+            "id": 5001,
+            "name": "Tin Lanterns",
+            "type": "MAIN",
+            "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+            "handle": null
+          },
+          {
+            "id": 5002,
+            "name": "Odalys Fenwick",
+            "type": "FEATURED",
+            "picture": null
+          }
+        ],
+        "album": {
+          "id": 7001,
+          "title": "Harbour Weather",
+          "cover": "0a1b2c3d-0000-4000-8000-000000000071",
+          "vibrantColor": "#3b5c7d",
+          "videoCover": null,
+          "releaseDate": "2021-03-05"
+        },
+        "audioQuality": "LOSSLESS",
+        "trackNumber": 1,
+        "volumeNumber": 1,
+        "explicit": true,
+        "popularity": 12,
+        "streamReady": true,
+        "allowStreaming": true,
+        "premiumStreamingOnly": false,
+        "mediaMetadata": {
+          "tags": [
+            "LOSSLESS"
+          ]
+        },
+        "mixes": {
+          "TRACK_MIX": "0011aabbccdd22"
+        }
+      },
+      {
+        "id": "../../users",
+        "title": null
+      },
+      {
+        "id": 9002,
+        "title": "Paper Compass",
+        "duration": 202,
+        "version": "Live",
+        "artist": {
+          "id": 5001,
+          "name": "Tin Lanterns",
+          "type": "MAIN",
+          "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+          "handle": null
+        },
+        "artists": [
+          {
+            "id": 5001,
+            "name": "Tin Lanterns",
+            "type": "MAIN",
+            "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+            "handle": null
+          }
+        ],
+        "album": {
+          "id": 7001,
+          "title": "Harbour Weather",
+          "cover": "0a1b2c3d-0000-4000-8000-000000000071",
+          "vibrantColor": "#3b5c7d",
+          "videoCover": null,
+          "releaseDate": "2021-03-05"
+        },
+        "audioQuality": "LOSSLESS",
+        "trackNumber": 1,
+        "volumeNumber": 1,
+        "explicit": false,
+        "popularity": 12,
+        "streamReady": true,
+        "allowStreaming": true,
+        "premiumStreamingOnly": false,
+        "mediaMetadata": {
+          "tags": [
+            "LOSSLESS"
+          ]
+        },
+        "mixes": {
+          "TRACK_MIX": "0011aabbccdd22"
+        }
+      }
+    ]
+  },
+  "playlists": {
+    "limit": 50,
+    "offset": 0,
+    "totalNumberOfItems": 2,
+    "items": [
+      {
+        "uuid": "0a1b2c3d-0000-4000-8000-000000000001",
+        "title": "Ferries at Night",
+        "description": "Made up.",
+        "image": "0a1b2c3d-0000-4000-8000-000000001001",
+        "squareImage": "0a1b2c3d-0000-4000-8000-000000002001",
+        "numberOfTracks": 3,
+        "numberOfVideos": 0,
+        "creator": {
+          "id": 0
+        },
+        "type": "EDITORIAL",
+        "publicPlaylist": false,
+        "duration": 600,
+        "created": "2024-01-02T03:04:05.000+0000",
+        "lastUpdated": "2024-02-03T04:05:06.000+0000"
+      },
+      {
+        "uuid": "0a1b2c3d-0000-4000-8000-000000000002",
+        "title": "Mine, from a search",
+        "description": "Made up.",
+        "image": "0a1b2c3d-0000-4000-8000-000000001002",
+        "squareImage": "0a1b2c3d-0000-4000-8000-000000002002",
+        "numberOfTracks": 3,
+        "numberOfVideos": 0,
+        "creator": {
+          "id": 4200
+        },
+        "type": "USER",
+        "publicPlaylist": false,
+        "duration": 600,
+        "created": "2024-01-02T03:04:05.000+0000",
+        "lastUpdated": "2024-02-03T04:05:06.000+0000"
+      }
+    ]
+  },
+  "videos": {
+    "limit": 50,
+    "offset": 0,
+    "totalNumberOfItems": 1,
+    "items": [
+      {
+        "id": 8801,
+        "title": "Slow Ferry (Video)",
+        "imageId": "0a1b2c3d-0000-4000-8000-000000000088",
+        "duration": null,
+        "artists": [
+          {
+            "id": 5001,
+            "name": "Tin Lanterns",
+            "type": "MAIN",
+            "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+            "handle": null
+          }
+        ]
+      }
+    ]
+  },
+  "topHit": {
+    "type": "ARTISTS",
+    "value": {
+      "id": 5001,
+      "name": "Tin Lanterns",
+      "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+      "artistTypes": [
+        "ARTIST"
+      ],
+      "popularity": 5,
+      "url": "http://www.tidal.com/artist/5001"
+    }
+  }
+}

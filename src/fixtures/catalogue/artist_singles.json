@@ -1,0 +1,65 @@
+{
+  "limit": 50,
+  "offset": 0,
+  "totalNumberOfItems": 2,
+  "items": [
+    {
+      "id": 7002,
+      "title": "One Bell",
+      "version": null,
+      "cover": "0a1b2c3d-0000-4000-8000-000000000072",
+      "artist": {
+        "id": 5001,
+        "name": "Tin Lanterns",
+        "type": "MAIN",
+        "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+        "handle": null
+      },
+      "artists": [
+        {
+          "id": 5001,
+          "name": "Tin Lanterns",
+          "type": "MAIN",
+          "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+          "handle": null
+        }
+      ],
+      "numberOfTracks": 3,
+      "duration": 600,
+      "releaseDate": "2021-03-05",
+      "type": "SINGLE",
+      "explicit": false,
+      "streamReady": true,
+      "allowStreaming": true
+    },
+    {
+      "id": 7003,
+      "title": "Tide Tables",
+      "version": null,
+      "cover": "0a1b2c3d-0000-4000-8000-000000000073",
+      "artist": {
+        "id": 5001,
+        "name": "Tin Lanterns",
+        "type": "MAIN",
+        "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+        "handle": null
+      },
+      "artists": [
+        {
+          "id": 5001,
+          "name": "Tin Lanterns",
+          "type": "MAIN",
+          "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+          "handle": null
+        }
+      ],
+      "numberOfTracks": 3,
+      "duration": 600,
+      "releaseDate": null,
+      "type": "EP",
+      "explicit": false,
+      "streamReady": true,
+      "allowStreaming": true
+    }
+  ]
+}

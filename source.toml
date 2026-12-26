@@ -1,0 +1,71 @@
+# What azmusic reads to know this add-on before it starts its program
+# (azmusic's decision record 14, "Add-on sources").
+
+id = "tidal"
+name = "Tidal"
+version = "0.1.0"
+protocol = 1
+program = "azmusic-tidal"
+
+notice = """
+This add-on is not Tidal's, and Tidal has not approved it.
+
+It signs in to Tidal as one of Tidal's own applications and asks what \
+those applications ask. Tidal's terms of use do not allow that. Tidal \
+could stop it from working on any day, and could suspend or close the \
+account it is used with. Nobody who works on azmusic can promise it will not.
+
+It plays songs in azmusic and can save them as files on this computer. \
+Tidal's terms do not allow keeping copies of its catalogue either. A song \
+Tidal hands out copy-protected is not played and not saved: nothing here \
+gets around copy protection.
+
+You need a paid Tidal subscription. Your sign-in is kept on this computer, \
+where azmusic keeps its other sign-ins, and is sent to Tidal and nowhere else.
+
+Switch it on only if you accept that risk for your own account.
+"""
+
+capabilities = []
+sign_in_methods = ["pasted_link", "link"]
+track_url = "https://tidal.com/browse/track/{id}"
+
+[[links]]
+host = "tidal.com"
+path = "/browse/track/"
+kind = "track"
+
+[[links]]
+host = "tidal.com"
+path = "/browse/album/"
+kind = "album"
+
+[[links]]
+host = "tidal.com"
+path = "/browse/artist/"
+kind = "artist"
+
+[[links]]
+host = "tidal.com"
+path = "/browse/playlist/"
+kind = "playlist"
+
+[[links]]
+host = "listen.tidal.com"
+path = "/track/"
+kind = "track"
+
+[[links]]
+host = "listen.tidal.com"
+path = "/album/"
+kind = "album"
+
+[[links]]
+host = "listen.tidal.com"
+path = "/artist/"
+kind = "artist"
+
+[[links]]
+host = "listen.tidal.com"
+path = "/playlist/"
+kind = "playlist"

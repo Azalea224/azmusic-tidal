@@ -1,0 +1,194 @@
+{
+  "limit": 50,
+  "offset": 0,
+  "totalNumberOfItems": 5,
+  "items": [
+    {
+      "id": 9001,
+      "title": "Slow Ferry",
+      "duration": 201,
+      "version": null,
+      "artist": {
+        "id": 5001,
+        "name": "Tin Lanterns",
+        "type": "MAIN",
+        "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+        "handle": null
+      },
+      "artists": [
+        {
+          "id": 5001,
+          "name": "Tin Lanterns",
+          "type": "MAIN",
+          "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+          "handle": null
+        },
+        {
+          "id": 5002,
+          "name": "Odalys Fenwick",
+          "type": "FEATURED",
+          "picture": null
+        }
+      ],
+      "album": {
+        "id": 7001,
+        "title": "Harbour Weather",
+        "cover": "0a1b2c3d-0000-4000-8000-000000000071",
+        "vibrantColor": "#3b5c7d",
+        "videoCover": null,
+        "releaseDate": "2021-03-05"
+      },
+      "audioQuality": "LOSSLESS",
+      "trackNumber": 1,
+      "volumeNumber": 1,
+      "explicit": true,
+      "popularity": 12,
+      "streamReady": true,
+      "allowStreaming": true,
+      "premiumStreamingOnly": false,
+      "mediaMetadata": {
+        "tags": [
+          "LOSSLESS"
+        ]
+      },
+      "mixes": {
+        "TRACK_MIX": "0011aabbccdd22"
+      }
+    },
+    {
+      "id": "../../users",
+      "title": null
+    },
+    {
+      "id": 9002,
+      "title": "Paper Compass",
+      "duration": 202,
+      "version": "Live",
+      "artist": {
+        "id": 5001,
+        "name": "Tin Lanterns",
+        "type": "MAIN",
+        "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+        "handle": null
+      },
+      "artists": [
+        {
+          "id": 5001,
+          "name": "Tin Lanterns",
+          "type": "MAIN",
+          "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+          "handle": null
+        }
+      ],
+      "album": {
+        "id": 7001,
+        "title": "Harbour Weather",
+        "cover": "0a1b2c3d-0000-4000-8000-000000000071",
+        "vibrantColor": "#3b5c7d",
+        "videoCover": null,
+        "releaseDate": "2021-03-05"
+      },
+      "audioQuality": "LOSSLESS",
+      "trackNumber": 1,
+      "volumeNumber": 1,
+      "explicit": false,
+      "popularity": 12,
+      "streamReady": true,
+      "allowStreaming": true,
+      "premiumStreamingOnly": false,
+      "mediaMetadata": {
+        "tags": [
+          "LOSSLESS"
+        ]
+      },
+      "mixes": {
+        "TRACK_MIX": "0011aabbccdd22"
+      }
+    },
+    {
+      "id": 9003,
+      "title": "Not Offered Here",
+      "duration": 203,
+      "version": null,
+      "artist": {
+        "id": 5001,
+        "name": "Tin Lanterns",
+        "type": "MAIN",
+        "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+        "handle": null
+      },
+      "artists": [
+        {
+          "id": 5001,
+          "name": "Tin Lanterns",
+          "type": "MAIN",
+          "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+          "handle": null
+        }
+      ],
+      "album": {
+        "id": 7001,
+        "title": "Harbour Weather",
+        "cover": "0a1b2c3d-0000-4000-8000-000000000071",
+        "vibrantColor": "#3b5c7d",
+        "videoCover": null,
+        "releaseDate": "2021-03-05"
+      },
+      "audioQuality": "LOSSLESS",
+      "trackNumber": 1,
+      "volumeNumber": 1,
+      "explicit": false,
+      "popularity": 12,
+      "streamReady": false,
+      "allowStreaming": false,
+      "premiumStreamingOnly": false,
+      "mediaMetadata": {
+        "tags": [
+          "LOSSLESS"
+        ]
+      },
+      "mixes": {
+        "TRACK_MIX": "0011aabbccdd22"
+      }
+    },
+    {
+      "id": 9004,
+      "title": "Untitled Pier",
+      "duration": 204,
+      "version": null,
+      "artist": {
+        "id": 5001,
+        "name": "Tin Lanterns",
+        "type": "MAIN",
+        "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+        "handle": null
+      },
+      "artists": [
+        {
+          "id": 5001,
+          "name": "Tin Lanterns",
+          "type": "MAIN",
+          "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+          "handle": null
+        }
+      ],
+      "album": null,
+      "audioQuality": "LOSSLESS",
+      "trackNumber": 1,
+      "volumeNumber": 1,
+      "explicit": false,
+      "popularity": 12,
+      "streamReady": true,
+      "allowStreaming": true,
+      "premiumStreamingOnly": false,
+      "mediaMetadata": {
+        "tags": [
+          "LOSSLESS"
+        ]
+      },
+      "mixes": {
+        "TRACK_MIX": "0011aabbccdd22"
+      }
+    }
+  ]
+}

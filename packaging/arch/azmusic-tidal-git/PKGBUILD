@@ -1,0 +1,51 @@
+# Maintainer: Azalea224
+
+pkgname=azmusic-tidal-git
+pkgver=0.1.0.r0.g0000000
+pkgrel=1
+pkgdesc='Tidal for azmusic, as an add-on source (not approved by Tidal; read the README)'
+arch=('x86_64' 'aarch64')
+url='https://github.com/Azalea224/azmusic-tidal'
+license=('GPL-3.0-or-later')
+depends=('azmusic' 'gcc-libs' 'glibc' 'openssl')
+makedepends=('cargo' 'git')
+provides=('azmusic-tidal')
+conflicts=('azmusic-tidal')
+source=("$pkgname::git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$pkgname"
+  printf '%s.r%s.g%s' \
+    "$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1 | tr - .)" \
+    "$(git rev-list --count HEAD)" \
+    "$(git rev-parse --short=7 HEAD)"
+}
+
+prepare() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc --print host-tuple)"
+}
+
+build() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo build --frozen --release
+}
+
+check() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo test --frozen --release
+}
+
+package() {
+  cd "$pkgname"
+  # Where azmusic looks for an add-on source that a package installed.
+  install -Dm755 target/release/azmusic-tidal "$pkgdir/usr/lib/azmusic/sources/tidal/azmusic-tidal"
+  install -Dm644 source.toml "$pkgdir/usr/lib/azmusic/sources/tidal/source.toml"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/azmusic-tidal/README.md"
+}

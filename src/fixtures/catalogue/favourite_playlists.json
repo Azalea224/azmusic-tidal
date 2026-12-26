@@ -1,0 +1,68 @@
+{
+  "limit": 50,
+  "offset": 0,
+  "totalNumberOfItems": 3,
+  "items": [
+    {
+      "created": "2024-05-06T07:08:09.000+0000",
+      "item": {
+        "uuid": "0a1b2c3d-0000-4000-8000-000000000001",
+        "title": "Ferries at Night",
+        "description": "Made up.",
+        "image": "0a1b2c3d-0000-4000-8000-000000001001",
+        "squareImage": "0a1b2c3d-0000-4000-8000-000000002001",
+        "numberOfTracks": 3,
+        "numberOfVideos": 0,
+        "creator": {
+          "id": 0
+        },
+        "type": "EDITORIAL",
+        "publicPlaylist": false,
+        "duration": 600,
+        "created": "2024-01-02T03:04:05.000+0000",
+        "lastUpdated": "2024-02-03T04:05:06.000+0000"
+      }
+    },
+    {
+      "created": "2024-05-06T07:08:09.000+0000",
+      "item": {
+        "uuid": "0a1b2c3d-0000-4000-8000-000000000002",
+        "title": "Evening Crossing",
+        "description": "Made up.",
+        "image": "0a1b2c3d-0000-4000-8000-000000001002",
+        "squareImage": "0a1b2c3d-0000-4000-8000-000000002002",
+        "numberOfTracks": 3,
+        "numberOfVideos": 0,
+        "creator": {
+          "id": 4200
+        },
+        "type": "USER",
+        "publicPlaylist": false,
+        "duration": 600,
+        "created": "2024-01-02T03:04:05.000+0000",
+        "lastUpdated": "2024-02-03T04:05:06.000+0000"
+      }
+    },
+    {
+      "created": "2024-05-06T07:08:09.000+0000",
+      "item": {
+        "uuid": "0a1b2c3d-0000-4000-8000-000000000004",
+        "title": "A Friend's List",
+        "description": "Made up.",
+        "image": "0a1b2c3d-0000-4000-8000-000000001004",
+        "squareImage": "0a1b2c3d-0000-4000-8000-000000002004",
+        "numberOfTracks": 3,
+        "numberOfVideos": 0,
+        "creator": {
+          "id": 4300,
+          "name": "Made-Up Friend"
+        },
+        "type": "USER",
+        "publicPlaylist": false,
+        "duration": 600,
+        "created": "2024-01-02T03:04:05.000+0000",
+        "lastUpdated": "2024-02-03T04:05:06.000+0000"
+      }
+    }
+  ]
+}

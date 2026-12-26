@@ -5,10 +5,19 @@
 //!
 //! The seam: `lib.rs` calls what is `pub(crate)` here and nothing else.
 
+mod flac;
+mod manifest;
+mod mp4;
+mod save;
+#[cfg(test)]
+mod tests;
+
 use std::path::PathBuf;
 use std::time::Duration;
 
-use azmusic_provider::{ProviderError, Result, SaveTarget, StreamDescriptor};
+use azmusic_provider::{
+    ProviderError, Result, SaveTarget, StreamDescriptor, StreamPiece, StreamPieces,
+};
 
 /// What the audio is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,6 +61,31 @@ pub(crate) struct Limits {
     pub(crate) size: u64,
 }
 
+impl Codec {
+    /// By the name a manifest gives it (RFC 6381, more or less).
+    fn named(name: &str) -> Self {
+        let name = name.trim().to_ascii_lowercase();
+        // MP3 inside MP4 goes by an `mp4a` name as well.
+        let mp3 = matches!(name.as_str(), "mp4a.40.34" | "mp4a.69" | "mp4a.6b");
+        if name == "flac" {
+            Self::Flac
+        } else if name == "aac" || (name.starts_with("mp4a") && !mp3) {
+            Self::Aac
+        } else {
+            Self::Other
+        }
+    }
+
+    /// The name azmusic knows it by.
+    fn name(self) -> Option<String> {
+        match self {
+            Self::Flac => Some("flac".to_owned()),
+            Self::Aac => Some("aac".to_owned()),
+            Self::Other => None,
+        }
+    }
+}
+
 impl Media {
     pub(crate) fn codec(&self) -> Codec {
         match self {
@@ -61,11 +95,35 @@ impl Media {
 
     /// The stream for azmusic's engine to play. `length` is the track's,
     /// where it is known.
-    pub(crate) fn stream(&self, _length: Option<Duration>) -> StreamDescriptor {
-        match self {
-            Self::Whole { url, .. } => StreamDescriptor::from_url(url.clone()),
-            Self::Pieces { init, .. } => StreamDescriptor::from_url(init.clone()),
-        }
+    pub(crate) fn stream(&self, length: Option<Duration>) -> StreamDescriptor {
+        let mut stream = match self {
+            Self::Whole { url, .. } => {
+                let mut stream = StreamDescriptor::from_url(url.clone());
+                stream.duration = length;
+                stream
+            }
+            Self::Pieces { init, parts, .. } => {
+                let mut stream = StreamDescriptor::from_url(init.clone());
+                stream.duration = parts
+                    .iter()
+                    .try_fold(Duration::ZERO, |sum, (_, part)| sum.checked_add(*part))
+                    .filter(|sum| !sum.is_zero())
+                    .or(length);
+                stream.pieces = Some(StreamPieces {
+                    init: init.clone(),
+                    parts: parts
+                        .iter()
+                        .map(|(url, duration)| StreamPiece {
+                            url: url.clone(),
+                            duration: *duration,
+                        })
+                        .collect(),
+                });
+                stream
+            }
+        };
+        stream.codec = self.codec().name();
+        stream
     }
 }
 
@@ -73,18 +131,26 @@ impl Media {
 /// `manifestMimeType` and `manifest` what its `manifest` holds, the
 /// base64 already undone. A song that is copy-protected is refused with
 /// [`ProviderError::Unplayable`]: nothing here gets around that.
-pub(crate) fn read_manifest(_mime: &str, _manifest: &[u8]) -> Result<Media> {
-    Err(ProviderError::Other("not built yet".into()))
+pub(crate) fn read_manifest(mime: &str, manifest: &[u8]) -> Result<Media> {
+    manifest::read(mime, manifest)
 }
 
 /// Fetches the song into the target and answers where the audio is:
 /// `target.audio(<extension>)`. A song in pieces that is FLAC is written
 /// as a FLAC file.
 pub(crate) async fn save(
-    _http: &reqwest::Client,
-    _media: &Media,
-    _target: &SaveTarget,
-    _limits: Limits,
+    http: &reqwest::Client,
+    media: &Media,
+    target: &SaveTarget,
+    limits: Limits,
 ) -> Result<PathBuf> {
-    Err(ProviderError::Other("not built yet".into()))
+    save::save(http, media, target, limits).await
+}
+
+/// What a copy-protected song is answered with, wherever that shows.
+fn protected() -> ProviderError {
+    ProviderError::Unplayable(
+        "Tidal hands this song out copy-protected, and this program does not get around that"
+            .to_owned(),
+    )
 }
