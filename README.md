@@ -147,8 +147,11 @@ keyring, or a file only you can read) and goes to Tidal and nowhere else.
 
 azmusic's *Audio quality* and *Quality of saved songs* are passed on:
 *Low* asks Tidal for its smallest AAC, *Normal* for AAC at 320 kbit/s and
-*High* for FLAC as on a CD. Tidal gives what the subscription and the
-sign-in allow, which may be less.
+*High* for the best Tidal has for the song: FLAC of up to 24 bits and
+192 kHz, and FLAC as on a CD where the song has nothing better. Tidal
+gives what the subscription and the sign-in allow, which may be less:
+the sign-in by a short code is said to be given nothing better than a
+CD's quality, so sign in by the address copied back for more.
 
 ## What is missing
 

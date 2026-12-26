@@ -382,12 +382,47 @@ impl TidalProvider {
     }
 
     /// Asks Tidal how to fetch a song at a quality, and reads the answer.
+    ///
+    /// *High* is the best Tidal has for the song: FLAC of up to 24 bits
+    /// and 192 kHz where the song and the subscription have it, which
+    /// Tidal answers with what it gives when that is less. Until
+    /// 2026-12-26 it asked for FLAC as on a CD, and that is what a member
+    /// with the better tier then got. Should Tidal refuse the first wish
+    /// outright, or answer it with something that cannot be read, the
+    /// song is asked for once more as on a CD.
     async fn media_of(&self, number: &str, quality: AudioQuality) -> Result<Media> {
-        let wished = match quality {
-            AudioQuality::Low => "LOW",
-            AudioQuality::Normal => "HIGH",
-            AudioQuality::High => "LOSSLESS",
+        let wishes: &[&str] = match quality {
+            AudioQuality::Low => &["LOW"],
+            AudioQuality::Normal => &["HIGH"],
+            AudioQuality::High => &["HI_RES_LOSSLESS", "LOSSLESS"],
         };
+        let mut wishes = wishes.iter().peekable();
+        loop {
+            // The slice is never empty.
+            let Some(wished) = wishes.next() else {
+                return Err(ProviderError::Incompatible(
+                    "no quality to ask Tidal for".into(),
+                ));
+            };
+            match self.media_at(number, wished).await {
+                // Trouble that is not about this wish is not asked about
+                // twice: the sign-in, the network, Tidal asking to wait.
+                Err(
+                    error @ (ProviderError::AuthExpired
+                    | ProviderError::AuthRequired
+                    | ProviderError::RateLimited
+                    | ProviderError::Network(_)),
+                ) => return Err(error),
+                Err(_) if wishes.peek().is_some() => {
+                    tracing::debug!(wished, "Tidal gave nothing usable for that wish");
+                }
+                answered => return answered,
+            }
+        }
+    }
+
+    /// Asks Tidal how to fetch a song, in Tidal's own word for a quality.
+    async fn media_at(&self, number: &str, wished: &str) -> Result<Media> {
         let answer = self
             .api
             .get(
@@ -424,7 +459,14 @@ impl TidalProvider {
             .filter(|c| c.is_ascii_alphanumeric() || *c == '_')
             .take(24)
             .collect();
-        tracing::debug!(wished, given, codec = ?media.codec(), "Tidal said how to fetch a song");
+        tracing::debug!(
+            wished,
+            given,
+            bits = answer["bitDepth"].as_u64(),
+            rate = answer["sampleRate"].as_u64(),
+            codec = ?media.codec(),
+            "Tidal said how to fetch a song"
+        );
         Ok(media)
     }
 

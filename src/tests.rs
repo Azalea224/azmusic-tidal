@@ -945,6 +945,69 @@ async fn what_tidal_says_no_with_becomes_the_matching_error() {
 }
 
 #[tokio::test]
+async fn the_best_quality_refused_is_asked_for_once_more_as_on_a_cd() {
+    let stand = Stand::start().await;
+    let (provider, _) = provider(&stand);
+    sign_in(&provider, &stand).await;
+    let path = format!("/v1/tracks/{TRACK}/playbackinfopostpaywall");
+    let high = ResolveOptions {
+        quality: AudioQuality::High,
+        length: Some(Duration::from_secs(8)),
+        ..ResolveOptions::default()
+    };
+    let wishes = |stand: &Stand, from: usize| -> Vec<String> {
+        stand.world().asked[from..]
+            .iter()
+            .filter(|asked| asked.path == path)
+            .filter_map(|asked| asked.one("audioquality").map(str::to_owned))
+            .collect()
+    };
+
+    // Given at once, it is asked for once.
+    let from = stand.world().asked.len();
+    let played = provider.playback(&track_id(TRACK), &high).await;
+    assert_eq!(wishes(&stand, from), ["HI_RES_LOSSLESS"]);
+    let answered = played.is_ok();
+
+    // Refused, the song is asked for as on a CD, and that is what plays.
+    stand.world().refuses_the_best = true;
+    let from = stand.world().asked.len();
+    let played = provider.playback(&track_id(TRACK), &high).await;
+    assert_eq!(wishes(&stand, from), ["HI_RES_LOSSLESS", "LOSSLESS"]);
+    assert_eq!(played.is_ok(), answered);
+
+    // A quality that was not the best is not asked about twice.
+    stand.world().playing = Playing::Refused(4005);
+    for quality in [AudioQuality::Low, AudioQuality::Normal] {
+        let from = stand.world().asked.len();
+        let options = ResolveOptions {
+            quality,
+            ..ResolveOptions::default()
+        };
+        provider
+            .playback(&track_id(TRACK), &options)
+            .await
+            .unwrap_err();
+        assert_eq!(wishes(&stand, from).len(), 1);
+    }
+
+    // And a sign-in that has ended is not asked about twice either.
+    stand.world().playing = Playing::Whole;
+    stand.world().refuses_the_best = false;
+    stand
+        .world()
+        .instead
+        .insert(format!("GET {path}"), Raw::json(429, &json!({})));
+    let from = stand.world().asked.len();
+    let error = provider
+        .playback(&track_id(TRACK), &high)
+        .await
+        .unwrap_err();
+    assert_eq!(error, ProviderError::RateLimited);
+    assert_eq!(wishes(&stand, from), ["HI_RES_LOSSLESS"]);
+}
+
+#[tokio::test]
 async fn a_song_is_asked_for_at_the_quality_wished_and_only_by_its_number() {
     let stand = Stand::start().await;
     let (provider, _) = provider(&stand);
@@ -954,7 +1017,7 @@ async fn a_song_is_asked_for_at_the_quality_wished_and_only_by_its_number() {
     for (quality, wished) in [
         (AudioQuality::Low, "LOW"),
         (AudioQuality::Normal, "HIGH"),
-        (AudioQuality::High, "LOSSLESS"),
+        (AudioQuality::High, "HI_RES_LOSSLESS"),
     ] {
         let options = ResolveOptions {
             quality,
@@ -1088,7 +1151,7 @@ async fn a_song_is_saved_with_its_cover_and_a_word_when_it_came_lossy() {
     let asked = stand
         .world()
         .last(&format!("/v1/tracks/{TRACK}/playbackinfopostpaywall"));
-    assert_eq!(asked.one("audioquality"), Some("LOSSLESS"));
+    assert_eq!(asked.one("audioquality"), Some("HI_RES_LOSSLESS"));
     let Some(saved) = built(saved) else {
         // media.rs is the stub: nothing was fetched and nothing is left.
         assert!(folder.names().is_empty(), "{:?}", folder.names());

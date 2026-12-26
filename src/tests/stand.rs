@@ -157,6 +157,9 @@ pub(crate) struct World {
     valid: BTreeSet<String>,
     given: u32,
     pub(crate) playing: Playing,
+    /// Whether the best quality is refused outright, with a reason of
+    /// Tidal's own, while every other is answered as usual.
+    pub(crate) refuses_the_best: bool,
     /// Answers given in place of the usual ones, by `METHOD /path`.
     pub(crate) instead: HashMap<String, Raw>,
 }
@@ -204,6 +207,7 @@ impl World {
             valid: BTreeSet::new(),
             given: 0,
             playing: Playing::Whole,
+            refuses_the_best: false,
             instead: HashMap::new(),
         }
     }
@@ -461,6 +465,12 @@ impl World {
                 &json!({ "status": "ACTIVE", "subscription": { "type": "HIFI" },
                     "highestSoundQuality": "LOSSLESS", "premiumAccess": true }),
             ),
+            ("GET", ["tracks", _, "playbackinfopostpaywall"])
+                if self.refuses_the_best
+                    && asked.one("audioquality") == Some("HI_RES_LOSSLESS") =>
+            {
+                no(401, 4005)
+            }
             ("GET", ["tracks", number, "playbackinfopostpaywall"]) => self.how_to_fetch(number),
             // Something to read, to change and to delete, for the tests
             // of asking itself.
