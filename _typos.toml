@@ -1,2 +1,7 @@
 [files]
 extend-exclude = ["LICENSE", "LICENSES/", "Cargo.lock", "src/fixtures/"]
+
+[default.extend-words]
+# MP4 box names.
+trak = "trak"
+trun = "trun"
