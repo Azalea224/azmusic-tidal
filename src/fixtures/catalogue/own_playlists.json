@@ -1,0 +1,43 @@
+{
+  "limit": 50,
+  "offset": 0,
+  "totalNumberOfItems": 3,
+  "items": [
+    {
+      "uuid": "0a1b2c3d-0000-4000-8000-000000000002",
+      "title": "Evening Crossing",
+      "description": "Made up.",
+      "image": "0a1b2c3d-0000-4000-8000-000000001002",
+      "squareImage": "0a1b2c3d-0000-4000-8000-000000002002",
+      "numberOfTracks": 3,
+      "numberOfVideos": 0,
+      "creator": {
+        "id": 4200
+      },
+      "type": "USER",
+      "publicPlaylist": false,
+      "duration": 600,
+      "created": "2024-01-02T03:04:05.000+0000",
+      "lastUpdated": "2024-02-03T04:05:06.000+0000"
+    },
+    {
+      "uuid": "0a1b2c3d-0000-4000-8000-000000000003",
+      "title": "Without a maker",
+      "description": "Made up.",
+      "image": "0a1b2c3d-0000-4000-8000-000000001003",
+      "squareImage": "0a1b2c3d-0000-4000-8000-000000002003",
+      "numberOfTracks": 3,
+      "numberOfVideos": 0,
+      "creator": null,
+      "type": "USER",
+      "publicPlaylist": false,
+      "duration": 600,
+      "created": "2024-01-02T03:04:05.000+0000",
+      "lastUpdated": "2024-02-03T04:05:06.000+0000"
+    },
+    {
+      "uuid": "x/../y",
+      "title": "Odd"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": 7001,
+  "title": "Harbour Weather",
+  "version": null,
+  "cover": "0a1b2c3d-0000-4000-8000-000000000071",
+  "artist": {
+    "id": 5001,
+    "name": "Tin Lanterns",
+    "type": "MAIN",
+    "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+    "handle": null
+  },
+  "artists": [
+    {
+      "id": 5001,
+      "name": "Tin Lanterns",
+      "type": "MAIN",
+      "picture": "0a1b2c3d-0000-4000-8000-000000000051",
+      "handle": null
+    }
+  ],
+  "numberOfTracks": 3,
+  "duration": 600,
+  "releaseDate": "2021-03-05",
+  "type": "ALBUM",
+  "explicit": false,
+  "streamReady": true,
+  "allowStreaming": true
+}
