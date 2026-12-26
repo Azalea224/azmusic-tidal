@@ -82,11 +82,15 @@
 
 #[allow(dead_code, reason = "used once the catalogue and the client are in")]
 mod ask;
+#[allow(dead_code, reason = "a stub until the catalogue is written")]
+mod catalogue;
 #[allow(dead_code, reason = "used once the sign-in is rewritten")]
 mod client;
 mod doc;
 mod hifi;
 mod http;
+#[allow(dead_code, reason = "a stub until the media code is written")]
+mod media;
 mod oauth;
 mod pages;
 mod streamrip;
