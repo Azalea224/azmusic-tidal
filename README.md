@@ -35,27 +35,93 @@ wrong, and please say what you find.
 
 ## Installing
 
-azmusic 0.2 or newer finds an add-on in a folder of its own under
+It needs azmusic 0.5.0 or newer, the first version that takes add-on
+sources and speaks the version of the link this one speaks (`protocol = 1`
+in `source.toml`). azmusic finds an add-on in a folder of its own under
 `~/.local/share/azmusic/sources` (or `lib/azmusic/sources` beside
 azmusic's own files, which is where a package puts it).
 
-On Arch Linux, from this repository:
+### With the azmusic AppImage, or without a package
+
+This is the way for the AppImage, and for any distribution that has no
+package of this. It needs no Rust and no root.
+
+1. From the [releases page](https://github.com/Azalea224/azmusic-tidal/releases),
+   download `SHA256SUMS` and the archive for your processor:
+   `azmusic-tidal-<version>-x86_64.tar.gz`, or `-aarch64` for ARM.
+2. Check it, in the folder it was downloaded to:
+
+   ```bash
+   sha256sum --check --ignore-missing SHA256SUMS
+   ```
+
+   With GitHub's `gh` installed, this also says that the archive was built
+   from this repository, by its release workflow:
+
+   ```bash
+   gh attestation verify azmusic-tidal-0.1.0-x86_64.tar.gz --repo Azalea224/azmusic-tidal
+   ```
+
+3. Unpack it (with the name of the one you have) and install:
+
+   ```bash
+   tar -xf azmusic-tidal-0.1.0-x86_64.tar.gz
+   ./tidal/install.sh
+   ```
+
+   That copies two files, `azmusic-tidal` and `source.toml`, into
+   `~/.local/share/azmusic/sources/tidal/` (under `$XDG_DATA_HOME` where
+   that is set), and downloads nothing. Copying the two there by hand does
+   the same; `azmusic-tidal` has to stay executable.
+4. Restart azmusic, open *Settings*, switch **Tidal** on under the music
+   sources, read the notice, and sign in.
+
+**To update**, do the same again with the newer archive and restart
+azmusic; the sign-in is kept. azmusic's own updater does not update
+add-ons. **To remove it**, sign out of Tidal in azmusic, then run
+`./tidal/install.sh --uninstall`, or delete the `tidal` folder.
+
+The program uses this computer's libraries, not those inside the AppImage.
+It needs **OpenSSL 3** (`libssl.so.3` and `libcrypto.so.3`) and glibc 2.39
+or newer, the glibc the AppImage needs as well. Ubuntu 24.04, Debian 13 and
+Fedora 44 have both. Arch Linux has moved on to OpenSSL 4 and keeps the
+older one in a package: `sudo pacman -S openssl-3`. `install.sh` starts the
+program once to see that it runs, and installs nothing if it does not.
+
+### On Arch Linux, with azmusic's package
+
+From this repository:
 
 ```bash
 cd packaging/arch/azmusic-tidal-git
 makepkg -si
 ```
 
-By hand, with Rust installed:
+The package depends on azmusic's, so with the AppImage use the archive or
+build it by hand.
+
+### By hand, with Rust installed
+
+Needs OpenSSL's headers and `pkg-config` as well:
 
 ```bash
-cargo build --release
-install -Dm755 target/release/azmusic-tidal ~/.local/share/azmusic/sources/tidal/azmusic-tidal
-install -Dm644 source.toml ~/.local/share/azmusic/sources/tidal/source.toml
+cargo build --release --locked
+./install.sh
 ```
 
-Then start azmusic, open *Settings*, switch **Tidal** on under the music
-sources, read the notice, and sign in.
+### What was tried
+
+On 2026-12-26 the add-on was run with azmusic 0.5.0's AppImage for x86_64,
+both mounted and unpacked, on an Arch-based system **with no network at
+all**: azmusic found it, showed the notice, started the program, was told
+that nobody is signed in, handed Tidal's sign-in page to a stand-in for
+the browser, and ended the program when the source was switched off and
+when azmusic quit. The program was one built on Ubuntu 24.04 when mounted
+and one built on that system when unpacked. `install.sh` was run in
+containers of Ubuntu 24.04, Debian 13 and Fedora 44, where the program
+started, and of Arch Linux without `openssl-3`, where it refused and said
+why. Not tried: signing in, or anything else that needs Tidal; and nothing
+at all on ARM.
 
 ## Signing in
 
@@ -100,7 +166,11 @@ The tests need no network and never reach Tidal. `AZMUSIC_TIDAL_LOG`
 (a tracing filter such as `debug`) says how much the program logs; it
 logs to azmusic's own log, at azmusic's `debug` level. The crates of azmusic's
 that this builds on (`azmusic-provider`, `azmusic-provider-remote`) come
-from azmusic's repository.
+from azmusic's repository, at the commit `Cargo.lock` names.
+
+A tag `v<version>` that matches `Cargo.toml` and `source.toml` builds the
+archives and drafts a release (`.github/workflows/release.yml`);
+`packaging/pack.sh` packs one for this computer's processor.
 
 ## Licence
 
