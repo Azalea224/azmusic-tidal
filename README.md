@@ -28,14 +28,18 @@ It is not part of azmusic and is not installed with it.
 azmusic shows these points and asks you to agree before it switches the
 source on. Whether to use it is yours to decide, for your own account.
 
-**It has barely met Tidal.** It was written without a Tidal account, from
-reading how another client asks Tidal, and tried against stand-ins on
-this computer. The first real sign-in, on 26 December 2026, got as far
-as Tidal's own page and back: the address copied from the browser was
-refused by this add-on, which has since been changed to take any address
-of Tidal's that carries a code. Nothing after that step has met Tidal.
-Expect a real sign-in to find more that is wrong, and please say what
-you find.
+**It has met Tidal through one listener.** It was written without a
+Tidal account, from reading how another client asks Tidal, and tried
+against stand-ins on this computer. The first real sign-in, on
+26 December 2026, got as far as Tidal's own page and back: the address
+copied from the browser was refused by this add-on, which was then
+changed to take any address of Tidal's that carries a code. A day later
+the same listener reported that signing in by pasting the address
+works, and that songs play and are saved as FLAC of up to 24 bits at
+192 kHz, with the AppImage and with an installed package. That is one
+account's word, passed on by the maintainer. The rest (playlists,
+likes, lyrics, radio, the library's pages) nobody has reported on:
+expect to find something wrong there, and please say what you find.
 
 ## Installing
 
@@ -124,8 +128,9 @@ when azmusic quit. The program was one built on Ubuntu 24.04 when mounted
 and one built on that system when unpacked. `install.sh` was run in
 containers of Ubuntu 24.04, Debian 13 and Fedora 44, where the program
 started, and of Arch Linux without `openssl-3`, where it refused and said
-why. Not tried: signing in, or anything else that needs Tidal; and nothing
-at all on ARM.
+why. Signing in, playing and saving were not tried in those runs; the
+listener's report above is what there is of them. Nothing at all has
+been tried on ARM.
 
 ## Signing in
 
