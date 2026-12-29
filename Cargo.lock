@@ -30,8 +30,8 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
 name = "azmusic-model"
-version = "0.5.0"
-source = "git+https://github.com/Azalea224/azmusic?branch=main#84ee97d50125be6c1f6bbc90bb89b0a94b4650f0"
+version = "0.7.1"
+source = "git+https://github.com/Azalea224/azmusic?branch=main#eb5baa576a70a00e2bc78de6c766f238f6913f8e"
 dependencies = [
  "serde",
  "thiserror",
@@ -39,8 +39,8 @@ dependencies = [
 
 [[package]]
 name = "azmusic-provider"
-version = "0.5.0"
-source = "git+https://github.com/Azalea224/azmusic?branch=main#84ee97d50125be6c1f6bbc90bb89b0a94b4650f0"
+version = "0.7.1"
+source = "git+https://github.com/Azalea224/azmusic?branch=main#eb5baa576a70a00e2bc78de6c766f238f6913f8e"
 dependencies = [
  "async-trait",
  "azmusic-model",
@@ -51,12 +51,13 @@ dependencies = [
 
 [[package]]
 name = "azmusic-provider-remote"
-version = "0.5.0"
-source = "git+https://github.com/Azalea224/azmusic?branch=main#84ee97d50125be6c1f6bbc90bb89b0a94b4650f0"
+version = "0.7.1"
+source = "git+https://github.com/Azalea224/azmusic?branch=main#eb5baa576a70a00e2bc78de6c766f238f6913f8e"
 dependencies = [
  "async-trait",
  "azmusic-model",
  "azmusic-provider",
+ "base64",
  "rustix",
  "serde",
  "serde_json",
@@ -165,7 +166,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -808,7 +809,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1031,7 +1032,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

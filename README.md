@@ -132,6 +132,12 @@ why. Signing in, playing and saving were not tried in those runs; the
 listener's report above is what there is of them. Nothing at all has
 been tried on ARM.
 
+On 2026-12-29 the add-on, built against azmusic 0.7.1, was run with that
+version's AppImage for x86_64 on an Arch-based system, again with no
+network at all: azmusic found it, showed the notice, started the program,
+was told that nobody is signed in, and ended the program when azmusic
+quit. Signing in, playing and saving have not been tried with 0.7.1.
+
 ## Signing in
 
 Two ways are offered:
